@@ -1,0 +1,13 @@
+{
+  "github_repo": "piaoyirufeng/qinsmoon-assistant",
+  "manifest_url": "",
+  "note": "通过 GitHub Releases 自动更新；也可以在本地放 update.zip 后双击检查更新.bat。",
+  "download_mirrors": [
+    "https://ghfast.top",
+    "https://ghproxy.net",
+    "https://gh-proxy.com",
+    "https://github.moeyy.xyz"
+  ],
+  "prefer_mirrors": false,
+  "download_timeout_seconds": 45
+}

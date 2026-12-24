@@ -1,0 +1,143 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>秦时明月小助手 · 使用教程</title>
+<style>
+  :root{--blue:#2f6fed;--ink:#1f2d3d;--muted:#718096;--line:#e3eaf3;--bg:#f5f8fc;--gold:#e9a91f}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;line-height:1.8}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 22px 60px}
+  header{background:linear-gradient(120deg,#172536,#2f6fed);color:#fff;border-radius:18px;padding:28px 30px;box-shadow:0 18px 40px rgba(47,111,237,.2)}
+  header h1{margin:8px 0 6px;font-size:30px}
+  header p{margin:0;color:#dbe8ff}
+  .badge{display:inline-block;font-size:12px;letter-spacing:1px;background:rgba(255,255,255,.14);padding:5px 10px;border-radius:999px}
+  .step{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin-top:16px;box-shadow:0 6px 20px rgba(31,45,61,.04)}
+  .step h2{margin:0 0 10px;font-size:20px;display:flex;align-items:center;gap:10px}
+  .n{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;align-items:center;justify-content:center;font-size:15px;flex:none}
+  .step p{margin:8px 0}
+  .step img{max-width:100%;border:1px solid var(--line);border-radius:10px;margin:12px 0;box-shadow:0 6px 18px rgba(31,45,61,.08)}
+  code{background:#eef3fb;border:1px solid #dbe6f5;border-radius:5px;padding:1px 6px;font-family:Consolas,monospace;font-size:13px}
+  .tip{border-left:4px solid var(--gold);background:#fff9e9;color:#745716;padding:11px 14px;border-radius:6px;margin:12px 0;font-size:14px}
+  .danger{border-left:4px solid #df5361;background:#fdf0f2;color:#8f2633;padding:11px 14px;border-radius:6px;margin:12px 0;font-size:14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .mini{background:#f8fbff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .mini b{display:block;margin-bottom:4px}
+  ul{padding-left:22px;margin:8px 0}
+  li{margin:4px 0}
+  .foot{color:var(--muted);font-size:12px;text-align:center;margin-top:28px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}header h1{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge">QINSMOON ASSISTANT</div>
+    <h1>秦时明月小助手 · 使用教程</h1>
+    <p>禁地兑换 · 魂道挑战 · 零基础解压即用</p>
+  </header>
+
+  <div class="step">
+    <h2><span class="n">1</span>解压，不要直接在压缩包里运行</h2>
+    <p>把下载到的 <code>秦时明月小助手_vX.X.X.zip</code> 解压到一个普通文件夹，例如：</p>
+    <p><code>D:\秦时明月小助手\</code></p>
+    <div class="tip">不要解压到 <code>C:\Program Files</code> 或系统目录，否则可能没有写入日志/配置的权限。</div>
+    <p>解压后应该能看到：<code>启动小助手.bat</code>、<code>python</code> 文件夹、<code>assets</code> 文件夹。</p>
+  </div>
+
+  <div class="step">
+    <h2><span class="n">2</span>双击“启动小助手.bat”</h2>
+    <p>控制台会自动打开浏览器，地址通常是：</p>
+    <p><code>http://127.0.0.1:8767</code></p>
+    <p>如果浏览器没自动打开，手动输入这个地址即可。</p>
+    <div class="tip">第一次运行如果 Windows 提示“Windows 已保护你的电脑”，点“更多信息”→“仍要运行”。这是未签名脚本的正常提示。</div>
+    <p>控制台左上角出现图标、左侧有“总览 / 设备连接 / 禁地兑换 / 魂道挑战”就说明启动成功。</p>
+    <img src="docs/control_panel.png" alt="控制台总览">
+  </div>
+
+  <div class="step">
+    <h2><span class="n">3</span>设置 MuMu 和游戏</h2>
+    <ul>
+      <li>使用 <b>MuMu 模拟器 12</b>，启动你要玩秦时明月的那个实例。</li>
+      <li>分辨率设置为 <b>1440 × 2560</b>。</li>
+      <li>进入游戏，保持账号已登录。</li>
+    </ul>
+    <p>打开控制台左侧 <b>设备连接</b>，点“重新识别”：</p>
+    <img src="docs/adb_page.png" alt="设备连接">
+    <p>找到标注“游戏运行中”或你要用的实例，点右侧 <b>使用</b>。地址会自动填入当前 ADB 设置。</p>
+    <div class="tip">如果显示“未启动”，先启动对应 MuMu 实例；端口通常是 <code>127.0.0.1:16384</code>（第一个实例）或 <code>127.0.0.1:16416</code>（第二个实例）。</div>
+  </div>
+
+  <div class="step">
+    <h2><span class="n">4</span>禁地兑换怎么用</h2>
+    <p>先把游戏手动停在“禁地寻宝”页面：</p>
+    <p><code>主城 → 活动 → 顶部图标栏慢慢向左滑 → 禁地寻宝</code></p>
+    <p>控制台进入 <b>禁地兑换</b>，第一次建议选“试运行”，点“开始兑换”，看日志里的识别结果是否正确。</p>
+    <img src="docs/control_panel_settings.png" alt="禁地兑换设置">
+    <p>第一次使用时所有兑换组合默认关闭，请先手动勾选至少一个组合。确认无误后改回“正式运行”，再点“开始兑换”。没有组合时脚本会自动刷新。</p>
+    <div class="tip">每个组合都是“上方道具 → 下方目标”，只点下方“换”。控制台按“兑换元宝 / 元宝兑换材料 / 银币兑换”三大类列出全部组合，可整组全选或清空。元宝只兑换设计图，不兑换典籍。装备和对应碎片已合并成一个组合，兑换时优先用完整装备，装备不足自动切换碎片。已内置 62 种绿/蓝/紫碎片，橙色碎片不参与兑换。兑换失败/材料不足会自动关闭该组合并继续。</div>
+  </div>
+
+  <div class="step">
+    <h2><span class="n">5</span>魂道挑战怎么用</h2>
+    <p>先把游戏停在魂道页面，能看到 5 个对手：</p>
+    <p><code>主城 → 擂台 → 狩魂 → 魂道</code></p>
+    <p>控制台进入 <b>魂道挑战</b>：</p>
+    <ul>
+      <li><b>最高战力（亿）</b>：最低目标高于它就先刷新；填 <code>0</code> 表示不限制。</li>
+      <li><b>目标挑战次数</b>：打满这个次数自动停；<code>0</code> 表示不限。</li>
+      <li><b>免费刷新次数</b>：默认 5 次；用完后即使高于最高战力也会强行打最低。</li>
+    </ul>
+    <img src="docs/control_panel_soul.png" alt="魂道挑战">
+    <p>点“开始魂道”。脚本会自动读战力、选最低、挑战、点“返回”，然后继续。</p>
+    <div class="tip">每次挑战完成后会自动点击右下角“连胜奖励”领取，直到没有可领取奖励为止。若连续挑战几次后页面卡住，脚本会等待、关弹窗和重连 ADB；确实无法恢复时会保存 <code>logs/soul_fail_*.png</code> 并干净停止。</div>
+  </div>
+
+  <div class="step">
+    <h2><span class="n">6</span>问鼎挑战怎么用</h2>
+    <p>控制台进入 <b>问鼎挑战</b>，先手动停在问鼎挑战页面，再设置目标挑战次数和最多购买次数。</p>
+    <p>脚本会自动开始挑战、跳过战斗、领取奖励；次数不足时自动购买，达到目标次数后停止。</p>
+    <div class="tip">问鼎、魂道、禁地兑换三个模块不能同时运行。购买次数会消耗游戏资源，建议先用较小的最多购买次数测试。</div>
+  </div>
+
+  <div class="step">
+    <h2><span class="n">7</span>停止和关闭</h2>
+    <p>点控制台右上角 <b>停止</b> 只会停止当前任务，控制台还在。</p>
+    <p>点左下角 <b>关闭小助手</b> 会停止任务并关闭控制台。</p>
+    <div class="danger">不要直接删除 <code>config.yaml</code>、<code>gui_settings.json</code>、<code>logs</code> 文件夹；这些是你的设置和记录。</div>
+  </div>
+
+  <div class="step">
+    <h2><span class="n">8</span>以后怎么更新</h2>
+    <p>方法一：控制台左下角点 <b>检查更新</b>，会显示当前版本、最新版本和更新说明；点“立即更新”即可自动下载。</p>
+    <p>方法二：把新版本更新包改名为 <code>update.zip</code>，放进小助手文件夹，双击 <b>检查更新.bat</b>。</p>
+    <p>方法三：如果作者配置了远程更新地址，直接双击 <b>检查更新.bat</b>，按提示输入 <code>y</code>。</p>
+    <div class="tip">更新只会替换程序文件，<b>保留</b>你的 <code>config.yaml</code>、<code>gui_settings.json</code>、<code>logs</code> 和 Python 运行环境。更新前请先关闭控制台。</div>
+  </div>
+
+  <div class="step">
+    <h2><span class="n">9</span>常见问题</h2>
+    <div class="grid">
+      <div class="mini"><b>ADB 未在线</b>启动对应 MuMu 实例，设备连接里点“重新识别”，再点“使用”。</div>
+      <div class="mini"><b>提示不在魂道页面</b>手动进入 主城→擂台→狩魂→魂道，看到 5 个对手再开始。</div>
+      <div class="mini"><b>提示不在禁地寻宝页面</b>手动进入禁地寻宝页面，不要停在主城或活动页。</div>
+      <div class="mini"><b>浏览器打不开</b>双击前先确认已完整解压；用 <code>启动小助手.bat --debug</code> 可以在命令行看到详细错误。</div>
+      <div class="mini"><b>点不动</b>把“点击按压”从 80 改成 100~120。</div>
+      <div class="mini"><b>想反馈问题</b>把 <code>logs</code> 里对应时间的日志和 <code>soul_fail_*.png</code> 一起发给作者。</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <h2><span class="n">10</span>免责声明</h2>
+    <p>本工具仅通过 ADB 截图和模拟点击辅助操作，不读取或修改游戏内存、不修改游戏文件、不提供账号、外挂、破解或代充服务。</p>
+    <p>游戏自动化可能违反游戏用户协议，可能导致账号被警告、限制或封禁。自动兑换、刷新、挑战会真实消耗游戏内元宝、贡献值、挑战次数等资源，请先用试运行和少量资源验证。</p>
+    <p>因使用或无法使用本工具造成的账号损失、道具/元宝损失、数据丢失、设备异常、封禁或其他直接/间接损失，作者不承担任何责任。请遵守游戏规则及当地法律法规。</p>
+    <div class="danger">首次打开控制台必须勾选同意免责声明；同意后声明会显示在控制台“使用帮助”里。</div>
+  </div>
+
+  <div class="foot">秦时明月小助手 · 本工具只通过 ADB 截图和点击操作，不读取游戏内存、不修改游戏文件。</div>
+</div>
+</body>
+</html>
+

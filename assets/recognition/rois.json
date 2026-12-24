@@ -1,0 +1,15 @@
+{
+  "quality": {
+    "rows_y": [986, 1262, 1537, 1813],
+    "frame_x": [390, 450],
+    "button_x": [1000, 1200]
+  },
+  "popups": {
+    "no_spirit_keywords": ["灵元不足", "不足"],
+    "reward_keywords": ["恭喜", "确认"]
+  },
+  "diagnostics": {
+    "failure_dir": "logs/failures",
+    "failure_keep": 100
+  }
+}

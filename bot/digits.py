@@ -1,0 +1,256 @@
+# -*- coding: utf-8 -*-
+"""Small local digit reader for the contribution counter.
+
+The game uses a bold Microsoft YaHei-like font.  We render digit templates
+from a local bold font and compare connected components.  No network / OCR
+service is used.
+"""
+from __future__ import print_function
+
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+
+FONT_CANDIDATES = [
+    r"C:\Windows\Fonts\msyhbd.ttc",
+    r"C:\Windows\Fonts\msyh.ttc",
+    r"C:\Windows\Fonts\arialbd.ttf",
+    r"C:\Windows\Fonts\simhei.ttf",
+]
+
+
+def _pick_font():
+    for path in FONT_CANDIDATES:
+        if Path(path).exists():
+            return path
+    raise FileNotFoundError("找不到可用的粗体字体（msyhbd/arialbd/simhei）")
+
+
+def _normalize(mask, size=32):
+    h, w = mask.shape
+    side = max(h, w) + 8
+    canvas = np.zeros((side, side), np.uint8)
+    ox, oy = (side - w) // 2, (side - h) // 2
+    canvas[oy:oy + h, ox:ox + w] = mask
+    return cv2.resize(canvas, (size, size), interpolation=cv2.INTER_AREA)
+
+
+def _render_digit(font_path, ch, size):
+    font = ImageFont.truetype(font_path, size)
+    im = Image.new("L", (96, 96), 0)
+    ImageDraw.Draw(im).text((12, 8), ch, fill=255, font=font)
+    arr = np.array(im)
+    ys, xs = np.where(arr > 0)
+    if len(xs) == 0:
+        return None
+    return arr[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
+class PowerReader(object):
+    """Read power labels like 2.6亿 / 815 / 1.8万 for soul-road targets."""
+
+    def __init__(self, digit_reader=None):
+        if digit_reader is None:
+            digit_reader = DigitReader((0, 0, 1, 1))
+        self.digit_reader = digit_reader
+        self.font_path = self.digit_reader.font_path
+        self.units = {}
+        for ch in "亿万":
+            self.units[ch] = []
+            for size in range(22, 42):
+                mask = _render_digit(self.font_path, ch, size)
+                if mask is not None:
+                    self.units[ch].append(_normalize(mask).astype(np.float32) / 255.0)
+
+        # A few actual game-font samples (the power font is bolder than the
+        # contribution font; especially 3 vs 8).  Additional samples can be
+        # dropped into assets/power_digits/ without touching code.
+        sample_dir = Path(__file__).resolve().parent.parent / "assets" / "power_digits"
+        if sample_dir.exists():
+            for path in sorted(sample_dir.glob("*.png")):
+                ch = path.stem.split("_")[0]
+                if ch not in "0123456789":
+                    continue
+                try:
+                    rgb = np.array(Image.open(str(path)).convert("RGB"))[:, :, ::-1]
+                except Exception:
+                    continue
+                mask = self._gold_mask(rgb)
+                if mask.sum() > 0:
+                    self.digit_reader.templates.append((ch, _normalize(mask).astype(np.float32) / 255.0))
+
+    @staticmethod
+    def _gold_mask(rgb):
+        b, g, r = rgb[:, :, 0].astype(int), rgb[:, :, 1].astype(int), rgb[:, :, 2].astype(int)
+        return ((r > 170) & (g > 110) & (b < 120)).astype(np.uint8) * 255
+
+    def _unit_score(self, mask):
+        a = _normalize(mask).astype(np.float32) / 255.0
+        best = (0.0, None)
+        for ch, templates in self.units.items():
+            for tpl in templates:
+                inter = np.logical_and(a > 0.4, tpl > 0.4).sum()
+                union = np.logical_or(a > 0.4, tpl > 0.4).sum()
+                score = inter / float(union) if union else 0.0
+                if score > best[0]:
+                    best = (score, ch)
+        return best
+
+    def _unit_score_margin(self, mask):
+        """Return best unit score, name and the closest competing unit."""
+        a = _normalize(mask).astype(np.float32) / 255.0
+        per_char = {}
+        for ch, templates in self.units.items():
+            for tpl in templates:
+                inter = np.logical_and(a > 0.4, tpl > 0.4).sum()
+                union = np.logical_or(a > 0.4, tpl > 0.4).sum()
+                score = inter / float(union) if union else 0.0
+                per_char[ch] = max(per_char.get(ch, 0.0), score)
+        ranked = sorted(per_char.items(), key=lambda item: item[1], reverse=True)
+        if not ranked:
+            return 0.0, None, 0.0
+        best_ch, best_score = ranked[0]
+        second_score = ranked[1][1] if len(ranked) > 1 else 0.0
+        return best_score, best_ch, second_score
+
+    def read(self, screen, region):
+        x1, y1, x2, y2 = [int(v) for v in region]
+        crop = screen[y1:y2, x1:x2]
+        if crop.size == 0:
+            return None
+        mask = self._gold_mask(crop)
+        num, labels, stats, _ = cv2.connectedComponentsWithStats(mask, 8)
+        comps = []
+        for i in range(1, num):
+            x, y, w, h, area = stats[i]
+            if area < 20 or h < 6 or w < 3:
+                continue
+            comps.append((x, y, w, h, area, mask[y:y + h, x:x + w]))
+        comps.sort(key=lambda item: item[0])
+        if not comps:
+            return None
+
+        unit = None
+        # Pure digits are the raw power value (e.g. 835000 = 83.5万);
+        # only an explicit 万/亿 unit changes the multiplier.
+        multiplier = 1.0
+        last = comps[-1]
+        unit_score, unit_char, unit_second = self._unit_score_margin(last[5])
+        # Require a clear winner between 亿 and 万.  A near-tie is left as
+        # "no unit" and rejected below if there are decimal/unknown glyphs.
+        if unit_score >= 0.55 and unit_score - unit_second >= 0.08:
+            unit = unit_char
+            multiplier = 1e8 if unit == "亿" else 1e4
+            comps = comps[:-1]
+
+        text = ""
+        unknown_components = 0
+        for x, y, w, h, area, comp in comps:
+            if w <= 14 and h <= 16 and area < 200:
+                if text and not text.endswith("."):
+                    text += "."
+                continue
+            digit = self.digit_reader._classify(comp)
+            if digit is None:
+                unknown_components += 1
+                continue
+            text += digit
+        if not text or text.count(".") > 1:
+            return None
+        try:
+            value = float(text)
+        except ValueError:
+            return None
+        # Three game formats are supported:
+        #   pure digits (835000 = 83.5万)   -> raw value (no multiplier)
+        #   digits + 万 (3410万)            -> 万 unit
+        #   digits + 亿 (20.1亿)            -> 亿 unit
+        # A decimal without a recognized unit, or a trailing unknown glyph
+        # (the 亿 unit failed OCR), is an invalid reading -- never silently
+        # default it to 万 and risk challenging a 20亿 target as 20万.
+        if unit is None and ("." in text or unknown_components > 0):
+            return None
+        return value * multiplier, unit
+
+
+class DigitReader(object):
+    def __init__(self, region):
+        self.region = tuple(int(v) for v in region)
+        self.font_path = _pick_font()
+        self.templates = []
+        for ch in "0123456789":
+            for size in range(28, 48):
+                mask = _render_digit(self.font_path, ch, size)
+                if mask is not None:
+                    self.templates.append((ch, _normalize(mask).astype(np.float32) / 255.0))
+
+    @staticmethod
+    def _ink_mask(rgb):
+        return (
+            (rgb[:, :, 0] > 165) & (rgb[:, :, 1] > 165) & (rgb[:, :, 2] > 150)
+        ).astype(np.uint8) * 255
+
+    def _classify(self, mask):
+        h, w = mask.shape
+        if h <= 0:
+            return None
+        # The game's "1" is a narrow stroke; font templates usually turn it into 7.
+        if w / float(h) < 0.45:
+            return "1"
+        norm = _normalize(mask).astype(np.float32) / 255.0
+        best_score, best_digit = 0.0, None
+        for ch, template in self.templates:
+            inter = np.logical_and(norm > 0.4, template > 0.4).sum()
+            union = np.logical_or(norm > 0.4, template > 0.4).sum()
+            score = inter / float(union) if union else 0.0
+            if score > best_score:
+                best_score, best_digit = score, ch
+        if best_score < 0.42:
+            return None
+        return best_digit
+
+    def read(self, screen, region=None):
+        x1, y1, x2, y2 = region or self.region
+        h, w = screen.shape[:2]
+        x1, y1 = max(0, x1), max(0, y1)
+        x2, y2 = min(w, x2), min(h, y2)
+        crop = screen[y1:y2, x1:x2]
+        if crop.size == 0:
+            return None
+        mask = self._ink_mask(crop)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))
+        num, labels, stats, _ = cv2.connectedComponentsWithStats(mask, 8)
+        comps = []
+        for i in range(1, num):
+            x, y, cw, ch, area = stats[i]
+            if area < 50 or ch < 22 or ch > 34 or cw < 5 or cw > 30:
+                continue
+            comps.append((x, cw, ch, mask[y:y + ch, x:x + cw]))
+        comps.sort(key=lambda item: item[0])
+        if not comps:
+            return None
+        # The fixed label "当前贡献值" is immediately to the left.  There is a
+        # larger gap between the last label glyph and the first digit; start
+        # after the last large gap so the label cannot be read as a digit.
+        start = 0
+        for i in range(1, len(comps)):
+            prev_x, prev_w = comps[i - 1][0], comps[i - 1][1]
+            gap = comps[i][0] - (prev_x + prev_w)
+            if gap >= 18:
+                start = i
+        comps = comps[start:]
+        digits = []
+        for _, _, _, comp in comps:
+            digit = self._classify(comp)
+            if digit is None:
+                return None
+            digits.append(digit)
+        if not digits:
+            return None
+        try:
+            return int("".join(digits))
+        except ValueError:
+            return None

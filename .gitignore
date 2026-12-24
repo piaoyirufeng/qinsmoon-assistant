@@ -1,0 +1,17 @@
+logs/
+gui_settings.json
+github_token.txt
+__pycache__/
+*.pyc
+*.pyo
+dist/
+config.yaml
+config.yaml.bak*
+backups/
+collect/
+*.log
+update.zip
+.venv/
+venv/
+.idea/
+.vscode/

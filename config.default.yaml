@@ -1,0 +1,948 @@
+soul_road:
+  power_regions:
+  - - 315
+    - 1035
+    - 470
+    - 1100
+  - - 1025
+    - 1025
+    - 1170
+    - 1095
+  - - 680
+    - 1425
+    - 820
+    - 1495
+  - - 315
+    - 1735
+    - 460
+    - 1810
+  - - 1030
+    - 1735
+    - 1170
+    - 1810
+  challenge_buttons:
+  - - 540
+    - 920
+  - - 1260
+    - 890
+  - - 910
+    - 1325
+  - - 540
+    - 1600
+  - - 1260
+    - 1600
+  guard: assets/templates/soul_guard.png
+  return_button: assets/templates/soul_return.png
+  exit_cancel: assets/templates/exit_cancel.png
+  guard_threshold: 0.85
+  return_threshold: 0.85
+  exit_cancel_threshold: 0.85
+  max_power: 0
+  free_refreshes: 5
+  refresh_button:
+  - 1100
+  - 2000
+  refresh_wait: 1.2
+  max_challenges: 0
+  max_runtime_minutes: 60
+  click_ms: 80
+  result_timeout: 8.0
+  return_wait: 1.2
+  claim_rewards: true
+  claim_button:
+  - 885
+  - 2150
+  claim_region:
+  - 600
+  - 1950
+  - 1400
+  - 2350
+  claim_max: 30
+  claim_wait: 0.7
+  claim_settle: 3.0
+  claim_template: ''
+  claim_threshold: 0.85
+  read_retries: 4
+  min_valid_targets: 3
+  recovery_attempts: 5
+  recovery_wait: 1.5
+  challenge_retries: 1
+  claim_confirm_template: assets/templates/soul_claim_confirm.png
+  claim_confirm_threshold: 0.85
+  claim_buttons:
+  - - 885
+    - 2150
+  - - 1080
+    - 2150
+  - - 1260
+    - 2150
+  - - 1050
+    - 2220
+  claim_done_template: assets/templates/soul_claimed.png
+  claim_done_threshold: 0.85
+  read_consensus: 2
+  no_settle_stop_after: 1
+wending:
+  start_button:
+  - 720
+  - 2000
+  reward_tab:
+  - 1110
+  - 360
+  board_tab:
+  - 200
+  - 330
+  guard: assets/templates/wending_guard.png
+  claim_template: assets/templates/wending_claim.png
+  claim_threshold: 0.85
+  skip_button:
+  - 730
+  - 2375
+  skip_click_points:
+  - - 600
+    - 2375
+  - - 730
+    - 2375
+  - - 860
+    - 2375
+  skip_grid:
+  - 560
+  - 2280
+  - 900
+  - 2460
+  skip_grid_step: 100
+  skip_template: assets/templates/wending_skip.png
+  skip_click_offset:
+  - 0
+  - 0
+  skip_window_click: false
+  skip_input_device: /dev/input/event4
+  skip_timeout: 20
+  continue_button:
+  - 720
+  - 2220
+  buy_button:
+  - 1230
+  - 2250
+  buy_confirm:
+  - 975
+  - 1785
+  buy_confirm_template: assets/templates/wending_buy_confirm.png
+  buy_close:
+  - 1245
+  - 795
+  max_challenges: 10
+  buy_attempts: true
+  max_buys: 10
+  claim_rewards: true
+  claim_orange: true
+  claim_x: 1050
+  claim_orange_region:
+  - 100
+  - 450
+  - 1250
+  - 2020
+  claim_scroll:
+  - 800
+  - 1550
+  - 800
+  - 850
+  claim_scroll_times: 4
+  click_ms: 80
+  wait_after_click: 0.8
+  battle_timeout: 90
+  max_minutes: 30
+device:
+  adb: auto
+  serial: 127.0.0.1:16416
+  connect: true
+screen:
+  width: 1440
+  height: 2560
+  targets:
+    银币: assets/templates/target_银币.png
+    天灯: assets/templates/target_天灯.png
+    培养丹: assets/templates/target_培养丹.png
+    元宝: assets/templates/target_元宝.png
+    匕首: assets/templates/items/green/匕首.png
+    蓝色锻造石: assets/templates/items/blue/蓝色锻造石.png
+    内力丹: assets/templates/items/purple/内力丹.png
+    驱虎令: assets/templates/items/green/驱虎令.png
+    黄铜指环: assets/templates/items/blue/黄铜指环.png
+    墨家弟子服: assets/templates/items/purple/墨家弟子服.png
+    铁剑: assets/templates/items/green/铁剑.png
+    八卦铁蜈蚣: assets/templates/items/green/八卦铁蜈蚣.png
+    破阵霸王枪: assets/templates/items/purple/破阵霸王枪.png
+    连环锁子甲: assets/templates/items/blue/连环锁子甲.png
+    长棍: assets/templates/items/green/长棍.png
+    宫廷华服: assets/templates/items/purple/宫廷华服.png
+    天香幻彩衣: assets/templates/items/purple/天香幻彩衣.png
+    碧玉环: assets/templates/items/green/碧玉环.png
+    非攻: assets/templates/items/purple/非攻.png
+    绣花布衣: assets/templates/items/blue/绣花布衣.png
+    夜行衣: assets/templates/items/blue/夜行衣.png
+    星云法衣: assets/templates/items/purple/星云法衣.png
+    狼牙爪: assets/templates/items/green/狼牙爪.png
+    机关伞: assets/templates/items/green/机关伞.png
+    青龙黑袍: assets/templates/items/green/青龙黑袍.png
+    天河霓裳: assets/templates/items/purple/天河霓裳.png
+    银针: assets/templates/items/blue/银针.png
+    杀手服: assets/templates/items/blue/杀手服.png
+    螭魅刺: assets/templates/items/blue/螭魅刺.png
+    嗜血双匕: assets/templates/items/green/嗜血双匕.png
+    训鹿刃: assets/templates/items/green/训鹿刃.png
+    剑士服: assets/templates/items/blue/剑士服.png
+    雷神锤: assets/templates/items/green/雷神锤.png
+    藤木弓: assets/templates/items/green/藤木弓.png
+    链蛇软剑: assets/templates/items/blue/链蛇软剑.png
+    龙纹长枪: assets/templates/items/blue/龙纹长枪.png
+    玉箫: assets/templates/items/blue/玉箫.png
+    瀚海锦衣: assets/templates/items/blue/瀚海锦衣.png
+    冰魄戒: assets/templates/items/purple/冰魄戒.png
+  bottom_templates:
+    元宝: assets/templates/bottom_yuanbao.png
+    精钢底座设计图: assets/templates/designs/精钢底座设计图.png
+    玄铁箱设计图: assets/templates/designs/玄铁箱设计图.png
+    玄铁关节设计图: assets/templates/designs/玄铁关节设计图.png
+    玄铁外壳设计图: assets/templates/designs/玄铁外壳设计图.png
+    精钢管设计图: assets/templates/designs/精钢管设计图.png
+    青铜螺栓设计图: assets/templates/designs/青铜螺栓设计图.png
+    银币: assets/templates/target_银币.png
+  fragment_templates:
+    乱神碎片:
+      template: assets/templates/fragments/乱神碎片.png
+      alias: 乱神碎片
+    儒家弟子服碎片:
+      template: assets/templates/fragments/儒家弟子服碎片.png
+      alias: 儒家弟子服碎片
+    兽骨戒碎片:
+      template: assets/templates/fragments/兽骨戒碎片.png
+      alias: 兽骨戒碎片
+    冰魄戒碎片:
+      template: assets/templates/fragments/冰魄戒碎片.png
+      alias: 冰魄戒碎片
+    凌虚碎片:
+      template: assets/templates/fragments/凌虚碎片.png
+      alias: 凌虚碎片
+    凤鸣碎片:
+      template: assets/templates/fragments/凤鸣碎片.png
+      alias: 凤鸣碎片
+    剑士服碎片:
+      template: assets/templates/fragments/剑士服碎片.png
+      alias: 剑士服碎片
+    匕首碎片:
+      template: assets/templates/fragments/匕首碎片.png
+      alias: 匕首碎片
+    升雪碎片:
+      template: assets/templates/fragments/升雪碎片.png
+      alias: 升雪碎片
+    古木戒指碎片:
+      template: assets/templates/fragments/古木戒指碎片.png
+      alias: 古木戒指碎片
+    号钟琴碎片:
+      template: assets/templates/fragments/号钟琴碎片.png
+      alias: 号钟琴碎片
+    商君匕碎片:
+      template: assets/templates/fragments/商君匕碎片.png
+      alias: 商君匕碎片
+    嗜血双匕碎片:
+      template: assets/templates/fragments/嗜血双匕碎片.png
+      alias: 嗜血双匕碎片
+    墨家弟子服碎片:
+      template: assets/templates/fragments/墨家弟子服碎片.png
+      alias: 墨家弟子服碎片
+    夜行衣碎片:
+      template: assets/templates/fragments/夜行衣碎片.png
+      alias: 夜行衣碎片
+    天河霓裳碎片:
+      template: assets/templates/fragments/天河霓裳碎片.png
+      alias: 天河霓裳碎片
+    天蚕幻彩衣碎片:
+      template: assets/templates/fragments/天蚕幻彩衣碎片.png
+      alias: 天蚕幻彩衣碎片
+    宫廷华服碎片:
+      template: assets/templates/fragments/宫廷华服碎片.png
+      alias: 宫廷华服碎片
+    文曲服碎片:
+      template: assets/templates/fragments/文曲服碎片.png
+      alias: 文曲服碎片
+    断水碎片:
+      template: assets/templates/fragments/断水碎片.png
+      alias: 断水碎片
+    无双腕轮碎片:
+      template: assets/templates/fragments/无双腕轮碎片.png
+      alias: 无双腕轮碎片
+    星云碎片:
+      template: assets/templates/fragments/星云碎片.png
+      alias: 星云碎片
+    机关伞碎片:
+      template: assets/templates/fragments/机关伞碎片.png
+      alias: 机关伞碎片
+    机关手碎片:
+      template: assets/templates/fragments/机关手碎片.png
+      alias: 机关手碎片
+    杀手服碎片:
+      template: assets/templates/fragments/杀手服碎片.png
+      alias: 杀手服碎片
+    水寒碎片:
+      template: assets/templates/fragments/水寒碎片.png
+      alias: 水寒碎片
+    灭魂碎片:
+      template: assets/templates/fragments/灭魂碎片.png
+      alias: 灭魂碎片
+    狼牙爪碎片:
+      template: assets/templates/fragments/狼牙爪碎片.png
+      alias: 狼牙爪碎片
+    獬豸锦袍碎片:
+      template: assets/templates/fragments/獬豸锦袍碎片.png
+      alias: 獬豸锦袍碎片
+    玉箫碎片:
+      template: assets/templates/fragments/玉箫碎片.png
+      alias: 玉箫碎片
+    珍珠项链碎片:
+      template: assets/templates/fragments/珍珠项链碎片.png
+      alias: 珍珠项链碎片
+    琳琅项链碎片:
+      template: assets/templates/fragments/琳琅项链碎片.png
+      alias: 琳琅项链碎片
+    疾电披风碎片:
+      template: assets/templates/fragments/疾电披风碎片.png
+      alias: 疾电披风碎片
+    真刚碎片:
+      template: assets/templates/fragments/真刚碎片.png
+      alias: 真刚碎片
+    瞬飞轮碎片:
+      template: assets/templates/fragments/瞬飞轮碎片.png
+      alias: 瞬飞轮碎片
+    破阵霸王枪碎片:
+      template: assets/templates/fragments/破阵霸王枪碎片.png
+      alias: 破阵霸王枪碎片
+    神行符碎片:
+      template: assets/templates/fragments/神行符碎片.png
+      alias: 神行符碎片
+    粗布衣碎片:
+      template: assets/templates/fragments/粗布衣碎片.png
+      alias: 粗布衣碎片
+    绣花布衣碎片:
+      template: assets/templates/fragments/绣花布衣碎片.png
+      alias: 绣花布衣碎片
+    羽刃碎片:
+      template: assets/templates/fragments/羽刃碎片.png
+      alias: 羽刃碎片
+    藤木弓碎片:
+      template: assets/templates/fragments/藤木弓碎片.png
+      alias: 藤木弓碎片
+    虎符碎片:
+      template: assets/templates/fragments/虎符碎片.png
+      alias: 虎符碎片
+    解牛刀碎片:
+      template: assets/templates/fragments/解牛刀碎片.png
+      alias: 解牛刀碎片
+    训鹿刃碎片:
+      template: assets/templates/fragments/训鹿刃碎片.png
+      alias: 训鹿刃碎片
+    贵族佩剑碎片:
+      template: assets/templates/fragments/贵族佩剑碎片.png
+      alias: 贵族佩剑碎片
+    连环锁子甲碎片:
+      template: assets/templates/fragments/连环锁子甲碎片.png
+      alias: 连环锁子甲碎片
+    铁剑碎片:
+      template: assets/templates/fragments/铁剑碎片.png
+      alias: 铁剑碎片
+    铁爪碎片:
+      template: assets/templates/fragments/铁爪碎片.png
+      alias: 铁爪碎片
+    银针碎片:
+      template: assets/templates/fragments/银针碎片.png
+      alias: 银针碎片
+    链蛇软剑碎片:
+      template: assets/templates/fragments/链蛇软剑碎片.png
+      alias: 链蛇软剑碎片
+    长棍碎片:
+      template: assets/templates/fragments/长棍碎片.png
+      alias: 长棍碎片
+    长矛碎片:
+      template: assets/templates/fragments/长矛碎片.png
+      alias: 长矛碎片
+    降龙木碎片:
+      template: assets/templates/fragments/降龙木碎片.png
+      alias: 降龙木碎片
+    雪霁碎片:
+      template: assets/templates/fragments/雪霁碎片.png
+      alias: 雪霁碎片
+    雷神锤碎片:
+      template: assets/templates/fragments/雷神锤碎片.png
+      alias: 雷神锤碎片
+    霸天令碎片:
+      template: assets/templates/fragments/霸天令碎片.png
+      alias: 霸天令碎片
+    青铜战甲碎片:
+      template: assets/templates/fragments/青铜战甲碎片.png
+      alias: 青铜战甲碎片
+    非攻碎片:
+      template: assets/templates/fragments/非攻碎片.png
+      alias: 非攻碎片
+    麒麟刺碎片:
+      template: assets/templates/fragments/麒麟刺碎片.png
+      alias: 麒麟刺碎片
+    黄铜指环碎片:
+      template: assets/templates/fragments/黄铜指环碎片.png
+      alias: 黄铜指环碎片
+    龙啸碎片:
+      template: assets/templates/fragments/龙啸碎片.png
+      alias: 龙啸碎片
+    龙纹长枪碎片:
+      template: assets/templates/fragments/龙纹长枪碎片.png
+      alias: 龙纹长枪碎片
+  combinations:
+    item_purple_内力丹:
+      top: 内力丹
+      bottom: 元宝
+      label: 内力丹 → 元宝
+      category: 兑换元宝
+      subgroup: 道具材料兑换元宝
+      count: 49
+      enabled: true
+    培养丹_元宝:
+      top: 培养丹
+      bottom: 元宝
+      label: 培养丹 → 元宝
+      category: 兑换元宝
+      subgroup: 道具材料兑换元宝
+      count: 0
+      enabled: true
+    天灯_元宝:
+      top: 天灯
+      bottom: 元宝
+      label: 天灯 → 元宝
+      category: 兑换元宝
+      subgroup: 道具材料兑换元宝
+      count: 0
+      enabled: true
+    design_玄铁关节设计图:
+      top: 元宝
+      bottom: 玄铁关节设计图
+      label: 元宝 → 玄铁关节设计图
+      category: 元宝兑换材料
+      count: 0
+      enabled: true
+    design_玄铁外壳设计图:
+      top: 元宝
+      bottom: 玄铁外壳设计图
+      label: 元宝 → 玄铁外壳设计图
+      category: 元宝兑换材料
+      count: 0
+      enabled: true
+    design_玄铁箱设计图:
+      top: 元宝
+      bottom: 玄铁箱设计图
+      label: 元宝 → 玄铁箱设计图
+      category: 元宝兑换材料
+      count: 11
+      enabled: true
+    design_精钢底座设计图:
+      top: 元宝
+      bottom: 精钢底座设计图
+      label: 元宝 → 精钢底座设计图
+      category: 元宝兑换材料
+      count: 40
+      enabled: true
+    design_精钢管设计图:
+      top: 元宝
+      bottom: 精钢管设计图
+      label: 元宝 → 精钢管设计图
+      category: 元宝兑换材料
+      count: 0
+      enabled: true
+    design_青铜螺栓设计图:
+      top: 元宝
+      bottom: 青铜螺栓设计图
+      label: 元宝 → 青铜螺栓设计图
+      category: 元宝兑换材料
+      count: 0
+      enabled: true
+    银币_任意:
+      top: 银币
+      bottom: '*'
+      label: 银币 → 下方任意
+      category: 银币兑换
+      count: 0
+      enabled: true
+    silver_blue_蓝色锻造石:
+      top: 蓝色锻造石
+      bottom: 银币
+      label: 蓝色锻造石 → 银币
+      category: 银币兑换
+      enabled: true
+      variants:
+      - 蓝色锻造石
+  enabled: {}
+  any_bottom:
+    银币: true
+  bottom_yuanbao: assets/templates/bottom_yuanbao.png
+  threshold: 0.95
+  color_mode: false
+  color_groups:
+  - green
+  - blue
+  - purple
+  top_yuanbao_template: assets/templates/target_yuanbao_top.png
+  columns:
+  - 277
+  - 573
+  - 870
+  - 1166
+  top_icon_y: 850
+  bottom_icon_y: 1450
+  bottom_button_y: 1800
+  refresh_x: 980
+  refresh_y: 2130
+  page_guard: assets/templates/page_guard.png
+  page_guard_region:
+  - 930
+  - 380
+  - 1400
+  - 620
+  page_guard_threshold: 0.85
+  confirm_button: assets/templates/confirm_button.png
+  confirm_region:
+  - 400
+  - 1500
+  - 1050
+  - 1950
+  confirm_threshold: 0.85
+  contribution_region:
+  - 950
+  - 590
+  - 1330
+  - 665
+  color_groups_silver:
+  - green
+  - blue
+  - purple
+  target_templates: {}
+  color_quality_overrides:
+    天河霓裳: purple
+behavior:
+  dry_run: true
+  max_exchanges: 0
+  target_contribution: 0
+  max_contribution_read_failures: 3
+  max_refreshes: 2000
+  max_runtime_minutes: 180
+  max_slot_attempts: 2
+  max_exchange_failures: 0
+  max_refresh_failures: 2
+  click_ms: 80
+  poll_interval: 0.12
+  confirm_timeout: 1.2
+  confirm_click_delay: 0.1
+  exchange_timeout: 1.2
+  wait_after_click: 0.2
+  wait_after_confirm: 0.2
+  wait_after_refresh: 0.05
+  refresh_timeout: 1.5
+  save_debug_screenshots: false
+  debug_screenshot_keep_runs: 3
+  fast_mode: false
+  contribution_check_interval: 10
+  contribution_near_target: 500
+paths:
+  logs: logs
+config_schema: 2
+automation:
+  enabled: false
+  page_threshold: 0.82
+  anchor_threshold: 0.85
+  page_scales:
+  - 0.97
+  - 1.0
+  - 1.03
+  anchor_scales:
+  - 1.0
+  pages:
+    main_city:
+      templates:
+      - assets/pages/main_city.png
+      - assets/pages/main_city_default.png
+      threshold: 0.8
+      priority: 0
+    arena_menu:
+      templates:
+      - assets/pages/arena_menu.png
+      threshold: 0.8
+      priority: 10
+    hunt:
+      templates:
+      - assets/pages/hunt.png
+      threshold: 0.8
+      priority: 10
+    soul_road:
+      templates:
+      - assets/pages/soul_road.png
+      threshold: 0.8
+      priority: 20
+    arena_page:
+      templates:
+      - assets/pages/arena_page.png
+      threshold: 0.8
+      priority: 10
+    main_interior:
+      templates:
+      - assets/pages/main_interior.png
+      threshold: 0.8
+      priority: 15
+    more_menu:
+      templates:
+      - assets/pages/more_menu.png
+      threshold: 0.75
+      priority: 5
+    daixing:
+      templates:
+      - assets/pages/daixing.png
+      threshold: 0.8
+      priority: 10
+    activity:
+      templates:
+      - assets/pages/activity.png
+      threshold: 0.75
+      priority: 10
+    month_card:
+      templates:
+      - assets/pages/month_card.png
+      threshold: 0.8
+      priority: 12
+    super_month:
+      templates:
+      - assets/pages/super_month.png
+      threshold: 0.75
+      priority: 12
+    recruit:
+      templates:
+      - assets/pages/recruit.png
+      threshold: 0.75
+      priority: 10
+    hunpo_exchange:
+      templates:
+      - assets/pages/hunpo_exchange.png
+      threshold: 0.75
+      priority: 10
+    treasure:
+      templates:
+      - assets/pages/treasure.png
+      threshold: 0.75
+      priority: 10
+    wending:
+      templates:
+      - assets/pages/wending.png
+      threshold: 0.78
+      priority: 12
+    arena_hub:
+      templates:
+      - assets/recognition/pages/arena_hub.png
+      threshold: 0.9
+      priority: 10
+  anchors:
+    arena_entry:
+      template: assets/anchors/arena_entry.png
+      threshold: 0.85
+    hunt_entry:
+      point:
+      - 690
+      - 2440
+    soul_tab:
+      template: assets/anchors/soul_tab.png
+      threshold: 0.85
+    soul_guard:
+      template: assets/templates/soul_guard.png
+      threshold: 0.85
+    soul_return:
+      template: assets/templates/soul_return.png
+      threshold: 0.85
+    soul_exit_cancel:
+      template: assets/templates/exit_cancel.png
+      threshold: 0.85
+    soul_challenge_1:
+      point:
+      - 540
+      - 920
+    soul_challenge_2:
+      point:
+      - 1260
+      - 890
+    soul_challenge_3:
+      point:
+      - 910
+      - 1325
+    soul_challenge_4:
+      point:
+      - 540
+      - 1600
+    soul_challenge_5:
+      point:
+      - 1260
+      - 1600
+    arena_tab:
+      template: assets/pages/arena_menu.png
+      threshold: 0.85
+    main_challenge:
+      template: assets/anchors/main/challenge.png
+      threshold: 0.85
+    main_warehouse:
+      template: assets/anchors/main/warehouse.png
+      threshold: 0.85
+    main_arena:
+      template: assets/anchors/main/arena.png
+      threshold: 0.85
+    main_guild:
+      template: assets/anchors/main/guild.png
+      threshold: 0.85
+    main_disciple:
+      template: assets/anchors/main/disciple.png
+      threshold: 0.85
+    main_explore:
+      template: assets/anchors/main/explore.png
+      threshold: 0.85
+    main_shenya:
+      template: assets/anchors/main/shenya.png
+      threshold: 0.85
+    main_money_tree:
+      template: assets/anchors/main/money_tree.png
+      threshold: 0.85
+    main_soul:
+      template: assets/anchors/main/soul.png
+      threshold: 0.85
+    main_equipment:
+      template: assets/anchors/main/equipment.png
+      threshold: 0.85
+    main_six_hall:
+      template: assets/anchors/main/six_hall.png
+      threshold: 0.85
+    main_gold_toad:
+      template: assets/anchors/main/gold_toad.png
+      threshold: 0.85
+    main_penglai:
+      template: assets/anchors/main/penglai.png
+      threshold: 0.85
+    main_town:
+      template: assets/anchors/main/town.png
+      threshold: 0.85
+    main_battlefield:
+      template: assets/anchors/main/battlefield.png
+      threshold: 0.85
+    main_inscription:
+      template: assets/anchors/main/inscription.png
+      threshold: 0.85
+    open_more:
+      template: assets/anchors/daixing/more_button.png
+      threshold: 0.8
+    more_daixing:
+      template: assets/anchors/daixing/more_entry.png
+      threshold: 0.85
+    daixing_start:
+      template: assets/anchors/daixing/start.png
+      threshold: 0.85
+    daixing_high:
+      template: assets/anchors/daixing/high_level.png
+      threshold: 0.85
+    daixing_plus:
+      template: assets/anchors/daixing/plus_enabled.png
+      threshold: 0.85
+    daixing_plus2:
+      template: assets/anchors/daixing/plus2_enabled.png
+      threshold: 0.85
+    daixing_chicken:
+      template: assets/anchors/daixing/chicken.png
+      threshold: 0.85
+    daixing_yuanbao:
+      template: assets/anchors/daixing/yuanbao.png
+      threshold: 0.85
+    daixing_stage_on:
+      point:
+      - 1236
+      - 460
+    daixing_confirm:
+      template: assets/anchors/daixing/confirm.png
+      threshold: 0.85
+    daixing_claim:
+      template: assets/anchors/daixing/claim.png
+      threshold: 0.85
+    daixing_close:
+      template: assets/anchors/daixing/close.png
+      threshold: 0.85
+    daixing_result_title:
+      template: assets/anchors/daixing/result_title.png
+      threshold: 0.8
+    month_activity:
+      template: assets/anchors/month/activity.png
+      threshold: 0.85
+    month_tab:
+      template: assets/anchors/month/tab.png
+      threshold: 0.85
+    month_claim_senior:
+      template: assets/anchors/month/claim_senior.png
+      threshold: 0.85
+    month_claim_initial:
+      template: assets/anchors/month/claim_initial.png
+      threshold: 0.85
+    month_claim_confirm:
+      template: assets/anchors/month/confirm.png
+      threshold: 0.85
+    month_super_claim_left:
+      template: assets/anchors/month/super_claim_left.png
+      threshold: 0.85
+    month_super_claim_right:
+      template: assets/anchors/month/super_claim_right.png
+      threshold: 0.85
+    hunpo_recruit_entry:
+      template: assets/anchors/hunpo/recruit_entry.png
+      threshold: 0.85
+    hunpo_recruit_ten:
+      template: assets/anchors/hunpo/recruit_ten.png
+      threshold: 0.85
+    hunpo_enter_exchange:
+      template: assets/anchors/hunpo/enter_exchange.png
+      threshold: 0.85
+    hunpo_refresh:
+      template: assets/anchors/hunpo/refresh.png
+      threshold: 0.85
+    hunpo_exchange_btn:
+      template: assets/anchors/hunpo/exchange_btn.png
+      threshold: 0.85
+    hunpo_confirm:
+      template: assets/anchors/hunpo/confirm.png
+      threshold: 0.85
+    hunpo_to_recruit:
+      template: assets/anchors/hunpo/to_recruit.png
+      threshold: 0.8
+    wending_lunjian:
+      template: assets/anchors/wending/lunjian_entry.png
+      threshold: 0.85
+    wending_tab:
+      template: assets/anchors/wending/wending_tab.png
+      threshold: 0.85
+    hunpo_recruit_entry_alt:
+      template: assets/anchors/hunpo/recruit_entry_alt.png
+      threshold: 0.85
+    winter_market_tab:
+      template: assets/recognition/tabs/winter_market.png
+      threshold: 0.85
+  tasks:
+  - name: soul_road
+    priority: 20
+    cooldown_seconds: 900
+    enabled: true
+    max_retries: 1
+  - name: daixing
+    priority: 15
+    cooldown_seconds: 1800
+    enabled: true
+    max_retries: 1
+  - name: month_card
+    priority: 16
+    cooldown_seconds: 3600
+    enabled: true
+    max_retries: 1
+  - name: hunpo
+    priority: 17
+    cooldown_seconds: 3600
+    enabled: true
+    max_retries: 1
+  - name: treasure
+    priority: 10
+    cooldown_seconds: 600
+    enabled: true
+    max_retries: 1
+  - name: wending
+    priority: 18
+    cooldown_seconds: 1800
+    enabled: true
+    max_retries: 1
+  routes:
+  - from: main_city
+    anchor: arena_entry
+    to: arena_menu
+    scroll: main_city
+  - from: arena_menu
+    anchor: arena_tab
+    to: arena_page
+  - from: arena_page
+    anchor: hunt_entry
+    to: hunt
+  - from: hunt
+    anchor: soul_tab
+    to: soul_road
+  - from: main_city
+    to: main_interior
+    swipe: left
+    distance: 1200
+    edge: true
+    count: 3
+  - from: main_interior
+    to: main_city
+    swipe: right
+    distance: 1200
+    edge: false
+    count: 3
+  scrolls:
+    main_city:
+      direction: both
+      region:
+      - 0
+      - 400
+      - 1440
+      - 2300
+      max_swipes: 12
+      swipe_ms: 500
+      settle: 0.45
+      step: 260
+daixing:
+  stamina_extra: 480
+  stamina_source: yuanbao
+  run_timeout: 900
+  poll_interval: 2.0
+  close_template: ''
+  stamina_step: 20
+hunpo:
+  max_exchanges: 200
+  colors:
+  - orange
+  - purple
+  - blue
+  draw_batches: 0
+  max_empty_refreshes: 30
+recognition:
+  quality_y:
+  - 986
+  - 1262
+  - 1537
+  - 1813
+  quality_frame_x:
+  - 390
+  - 450
+  quality_button_x:
+  - 1000
+  - 1200
+  no_spirit_keywords:
+  - 灵元不足
+  - 不足
+  reward_keywords:
+  - 恭喜
+  - 确认
+  failure_dir: logs/failures
+  failure_keep: 100
+popups:
+  daixing_result:
+    keywords:
+    - 执行结果
+    - 战斗结果
+  month_claim:
+    keywords:
+    - 领取成功
+    - 月卡奖励
+    - 获得
+month:
+  claim_confirm_fallback:
+  - 720
+  - 1745
