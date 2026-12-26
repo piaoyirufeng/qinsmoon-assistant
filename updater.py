@@ -43,15 +43,35 @@ def read_version():
         return "unknown"
 
 
+DEFAULT_DOWNLOAD_MIRRORS = [
+    "https://ghproxy.net",
+    "https://gh-proxy.com",
+    "https://ghfast.top",
+    "https://github.moeyy.xyz",
+]
+
+
 def read_update_config():
     try:
-        return json.loads((ROOT / UPDATE_CONFIG).read_text(encoding="utf-8-sig"))
+        cfg = json.loads((ROOT / UPDATE_CONFIG).read_text(encoding="utf-8-sig"))
     except Exception:
-        return {}
+        cfg = {}
+    # Older installed update_config.json files predate the mirror fields.
+    # Fill them in memory so existing installations get mirror fallback too.
+    if not cfg.get("download_mirrors"):
+        cfg["download_mirrors"] = list(DEFAULT_DOWNLOAD_MIRRORS)
+    cfg.setdefault("prefer_mirrors", False)
+    cfg.setdefault("download_timeout_seconds", 45)
+    return cfg
 
 
-def _download_one(url, dest, timeout=30, deadline=None):
-    """Download or resume a partial file using HTTP Range with a hard deadline."""
+def _download_one(url, dest, timeout=30, idle_timeout=45):
+    """Download or resume a partial file using HTTP Range.
+
+    idle_timeout is a no-progress timeout, not a total download limit: every
+    received chunk extends the deadline, so a slow link that is still making
+    progress can finish while a dead mirror is abandoned quickly.
+    """
     dest = Path(dest)
     offset = dest.stat().st_size if dest.exists() else 0
     headers = {"User-Agent": "QinsmoonAssistantUpdater"}
@@ -64,14 +84,16 @@ def _download_one(url, dest, timeout=30, deadline=None):
             # Server ignored Range; restart from zero.
             offset = 0
         mode = "ab" if offset else "wb"
+        deadline = time.time() + max(10.0, float(idle_timeout))
         with open(dest, mode) as f:
             while True:
-                if deadline is not None and time.time() > deadline:
-                    raise TimeoutError("下载总时长超过限制，保留已下载部分")
+                if time.time() > deadline:
+                    raise TimeoutError("下载长时间没有进度，保留已下载部分")
                 chunk = resp.read(64 * 1024)
                 if not chunk:
                     break
                 f.write(chunk)
+                deadline = time.time() + max(10.0, float(idle_timeout))
 
 
 def download(url, dest, sha256=""):
@@ -103,6 +125,14 @@ def download(url, dest, sha256=""):
     expected = str(sha256 or "").strip().lower()
     if expected.startswith("sha256:"):
         expected = expected.split(":", 1)[1]
+    # A previous update attempt may have left a complete, verified file.
+    if expected and os.path.exists(dest):
+        try:
+            if hashlib.sha256(Path(dest).read_bytes()).hexdigest().lower() == expected:
+                print("使用已下载完成的更新包：%s" % dest)
+                return
+        except OSError:
+            pass
     # Default to the official release first.  Users behind a slow GitHub
     # route can set prefer_mirrors=true; a verified mirror may also be tried
     # after the official attempt.  Never put an unverified mirror first.
@@ -118,7 +148,7 @@ def download(url, dest, sha256=""):
             try:
                 print("下载更新包：%s" % candidate)
                 _download_one(candidate, dest, timeout=25,
-                              deadline=time.time() + per_url_deadline)
+                              idle_timeout=per_url_deadline)
                 if expected:
                     actual = hashlib.sha256(Path(dest).read_bytes()).hexdigest().lower()
                     if actual != expected:
@@ -229,6 +259,7 @@ def _normalize_remote(data, base_url=""):
     assets = data.get("assets") or []
     asset_url = ""
     asset_size = 0
+    patch_assets = {}
     if assets:
         candidates = [a for a in assets if a.get("name", "").lower().endswith(".zip")]
         preferred = [a for a in candidates if "update" in a.get("name", "").lower()]
@@ -243,6 +274,16 @@ def _normalize_remote(data, base_url=""):
                 asset_size = int(asset.get("size") or 0)
             except (TypeError, ValueError):
                 asset_size = 0
+        for item in assets:
+            name = str(item.get("name") or "")
+            if not (name.startswith("patch_v") and name.endswith(".zip")):
+                continue
+            digest = str(item.get("digest") or "")
+            patch_assets[name] = {
+                "url": item.get("browser_download_url") or item.get("url") or "",
+                "sha256": digest.split(":", 1)[1] if digest.startswith("sha256:") else "",
+                "size": int(item.get("size") or 0),
+            }
     if asset_url:
         # GitHub release JSON has "url" pointing at the API object; the real
         # download is in assets[].browser_download_url.
@@ -255,6 +296,7 @@ def _normalize_remote(data, base_url=""):
         "notes": notes,
         "sha256": sha256,
         "size": asset_size,
+        "patch_assets": patch_assets,
     }
 
 
@@ -317,6 +359,15 @@ def remote_info():
         return None
     info["current"] = read_version()
     info["has_update"] = _version_tuple(info.get("version")) > _version_tuple(info["current"])
+    current = info["current"]
+    target = info.get("version") or ""
+    patch_name = "patch_v%s_to_v%s.zip" % (current, target)
+    patch = (info.get("patch_assets") or {}).get(patch_name)
+    if patch and patch.get("url"):
+        info["patch_url"] = patch["url"]
+        info["patch_sha256"] = patch.get("sha256", "")
+        info["patch_size"] = patch.get("size", 0)
+        info["patch_from"] = current
     return info
 
 
@@ -343,15 +394,40 @@ def apply_remote(info):
     url = info.get("url") if isinstance(info, dict) else ""
     if not url:
         raise RuntimeError("更新信息里没有下载地址")
-    with tempfile.TemporaryDirectory(prefix="qsm_dl_") as tmp:
-        zip_path = Path(tmp) / "update.zip"
+    # Keep a partial file across attempts so a slow link can resume after the
+    # user closes the error dialog and presses 立即更新 again.
+    cache_dir = Path(tempfile.gettempdir()) / "qinsmoon_update_cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    patch_url = info.get("patch_url") if isinstance(info, dict) else ""
+    use_patch = bool(patch_url and info.get("patch_from") == info.get("current"))
+    if use_patch:
+        update_url = patch_url
+        expected = (info.get("patch_sha256") or "").lower()
+        zip_path = cache_dir / "patch.zip"
+        print("发现增量补丁，优先下载：%s" % patch_url)
+    else:
+        update_url = url
+        expected = (info.get("sha256") or "").lower() if isinstance(info, dict) else ""
+        zip_path = cache_dir / "update.zip"
+    download(update_url, str(zip_path), expected)
+    if expected:
+        actual = hashlib.sha256(Path(zip_path).read_bytes()).hexdigest()
+        if actual.lower() != expected:
+            raise RuntimeError("更新包校验失败（sha256 不匹配）")
+    try:
+        apply_zip(zip_path)
+    except Exception as exc:
+        if not use_patch:
+            raise
+        print("增量补丁应用失败，回退完整更新包：%s" % exc)
+        zip_path = cache_dir / "update.zip"
         expected = (info.get("sha256") or "").lower() if isinstance(info, dict) else ""
         download(url, str(zip_path), expected)
-        if expected:
-            actual = hashlib.sha256(Path(zip_path).read_bytes()).hexdigest()
-            if actual.lower() != expected:
-                raise RuntimeError("更新包校验失败（sha256 不匹配）")
         apply_zip(zip_path)
+    try:
+        zip_path.unlink()
+    except OSError:
+        pass
     return read_version()
 
 

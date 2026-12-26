@@ -101,6 +101,7 @@ def main():
 
     update_file = DIST / ("update_v%s.zip" % ver)
     full_file = DIST / ("秦时明月小助手_v%s.zip" % ver)
+    patch_files = sorted(DIST.glob("patch_v*_to_v%s.zip" % ver))
     if not update_file.exists():
         print("找不到更新包: %s（先运行 python build_package.py）" % update_file)
         return 2
@@ -117,6 +118,8 @@ def main():
     print("仓库: %s" % repo)
     print("版本: %s    标签: %s" % (ver, tag))
     print("更新包: %s" % update_file)
+    for patch_file in patch_files:
+        print("增量补丁: %s" % patch_file)
     if not args.no_full:
         print("完整包: %s" % full_file)
     print("说明:\n%s" % notes)
@@ -148,10 +151,10 @@ def main():
     if release and args.replace:
         _, assets = api("GET", "https://api.github.com/repos/%s/releases/%s/assets?per_page=100" % (repo, release["id"]), headers)
         for asset in assets:
-            if asset.get("name") in {
-                "update_v%s.zip" % ver,
-                "QinsmoonAssistant_v%s_full.zip" % ver,
-            }:
+            if asset.get("name") in (
+                {"update_v%s.zip" % ver, "QinsmoonAssistant_v%s_full.zip" % ver}
+                | {p.name for p in patch_files}
+            ):
                 delete_asset(headers, repo, asset["id"])
                 print("已删除旧附件: %s" % asset["name"])
     else:
@@ -170,6 +173,9 @@ def main():
     upload_url = release["upload_url"]
     a = upload_asset(headers, upload_url, update_file, "update_v%s.zip" % ver)
     print("已上传: %s (%s bytes)" % (a.get("name"), a.get("size")))
+    for patch_file in patch_files:
+        a = upload_asset(headers, upload_url, patch_file, patch_file.name)
+        print("已上传: %s (%s bytes)" % (a.get("name"), a.get("size")))
     if not args.no_full:
         a = upload_asset(headers, upload_url, full_file, "QinsmoonAssistant_v%s_full.zip" % ver)
         print("已上传: %s (%s bytes)" % (a.get("name"), a.get("size")))

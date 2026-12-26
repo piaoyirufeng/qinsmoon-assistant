@@ -197,6 +197,45 @@ def build_update_zip(pkg):
     return out
 
 
+def _version_key(text):
+    parts = []
+    for part in str(text).lstrip("vV").split("."):
+        try:
+            parts.append(int(part))
+        except ValueError:
+            parts.append(0)
+    return tuple(parts)
+
+
+def build_update_patch(update_zip):
+    """Create a small file-level patch from the nearest older update zip."""
+    current = _version_key(VERSION)
+    candidates = []
+    for path in DIST.glob("update_v*.zip"):
+        name = path.name[len("update_v"):-len(".zip")]
+        if _version_key(name) < current:
+            candidates.append((_version_key(name), path))
+    if not candidates:
+        return None
+    _, previous = max(candidates, key=lambda item: item[0])
+    with zipfile.ZipFile(str(previous)) as zf:
+        old = {name: zf.read(name) for name in zf.namelist() if not name.endswith("/")}
+    with zipfile.ZipFile(str(update_zip)) as zf:
+        new = {name: zf.read(name) for name in zf.namelist() if not name.endswith("/")}
+    changed = [name for name, data in new.items() if old.get(name) != data]
+    if not changed:
+        return None
+    old_ver = previous.stem[len("update_v"):]
+    out = DIST / ("patch_v%s_to_v%s.zip" % (old_ver, VERSION))
+    if out.exists():
+        out.unlink()
+    with zipfile.ZipFile(str(out), "w", zipfile.ZIP_DEFLATED) as zf:
+        for name in sorted(changed):
+            zf.writestr(name, new[name])
+    log("增量补丁: %s (%.1f KB，%d 个文件)" % (out, out.stat().st_size / 1024.0, len(changed)))
+    return out
+
+
 def build_full_zip(pkg):
     out = DIST / (PKG_NAME + ".zip")
     if out.exists():
@@ -222,6 +261,7 @@ def main():
     if not args.no_runtime:
         test_runtime(pkg)
     update = build_update_zip(pkg)
+    patch = build_update_patch(update)
     latest = DIST / "latest.json"
     repo = ""
     try:
