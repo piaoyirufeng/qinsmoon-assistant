@@ -142,8 +142,11 @@ class SoulRoadBot(object):
     def _read_power_value(self, screen, region):
         """Try the tuned region, then small paddings to survive clipping."""
         x1, y1, x2, y2 = region
-        for pad in (0, 4, 8):
-            r = (max(0, x1 - pad), max(0, y1 - pad), x2 + pad, y2 + pad)
+        # Power labels grow wider with large 万 values (e.g. 5377.7万) and
+        # card positions can shift slightly between seasons.  Search a
+        # horizontal halo; PowerReader drops the leading flame icon itself.
+        for pad in (0, 8, 24, 48, 64):
+            r = (max(0, x1 - pad), max(0, y1 - 6), x2 + pad, y2 + 6)
             try:
                 result = self.reader.read(screen, r)
             except Exception:

@@ -116,6 +116,53 @@ class PowerReader(object):
         second_score = ranked[1][1] if len(ranked) > 1 else 0.0
         return best_score, best_ch, second_score
 
+    def _text_components(self, comps):
+        """Drop a leading flame/icon component while keeping the number."""
+        if len(comps) <= 1:
+            return comps
+        max_right = -1
+        max_gap = 0
+        max_gap_at = 0
+        heights = []
+        for i, item in enumerate(comps):
+            x, y, w, h = item[0], item[1], item[2], item[3]
+            heights.append(h)
+            if i and x > max_right:
+                gap = x - max_right
+                if gap > max_gap:
+                    max_gap = gap
+                    max_gap_at = i
+            max_right = max(max_right, x + w)
+        median_h = sorted(heights)[len(heights) // 2]
+        # The power flame icon is separated from the first digit by a wide
+        # gap; digit-to-digit gaps are only a few pixels.  Keep the suffix.
+        if max_gap >= max(8, int(median_h * 0.25)):
+            return comps[max_gap_at:]
+        return comps
+
+    def _digits_from_component(self, comp):
+        """Classify a digit; split touching bold-font digits when needed."""
+        digit = self.digit_reader._classify(comp)
+        if digit is not None:
+            return digit
+        h, w = comp.shape[:2]
+        if w < int(h * 1.15):
+            return ""
+        # Touching digits form a wide component with a shallow valley between
+        # them.  Split at the projection minimum and classify both halves.
+        projection = (comp > 0).sum(axis=0)
+        lo, hi = max(1, w // 4), min(w - 1, (w * 3) // 4)
+        if hi <= lo:
+            return ""
+        split = lo + int(np.argmin(projection[lo:hi]))
+        if split <= 1 or split >= w - 1:
+            return ""
+        left = self.digit_reader._classify(comp[:, :split])
+        right = self.digit_reader._classify(comp[:, split:])
+        if left is not None and right is not None:
+            return left + right
+        return ""
+
     def read(self, screen, region):
         x1, y1, x2, y2 = [int(v) for v in region]
         crop = screen[y1:y2, x1:x2]
@@ -146,6 +193,7 @@ class PowerReader(object):
             multiplier = 1e8 if unit == "亿" else 1e4
             comps = comps[:-1]
 
+        comps = self._text_components(comps)
         text = ""
         unknown_components = 0
         for x, y, w, h, area, comp in comps:
@@ -153,8 +201,8 @@ class PowerReader(object):
                 if text and not text.endswith("."):
                     text += "."
                 continue
-            digit = self.digit_reader._classify(comp)
-            if digit is None:
+            digit = self._digits_from_component(comp)
+            if not digit:
                 unknown_components += 1
                 continue
             text += digit
