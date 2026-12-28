@@ -354,30 +354,12 @@ HTML = r"""<!doctype html>
   .topbar-title .crumb{margin:0}
   .topbar-title h1{margin:.1rem 0 0!important;font-size:1.2rem!important;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .alas-header .top-actions{justify-content:flex-end}
-  .alas-rail{
-    position:fixed;left:0;top:4rem;bottom:0;width:4.5rem;z-index:92;
-    display:flex;flex-direction:column;align-items:center;gap:.35rem;
-    padding:.75rem .125rem;background:#fff;border-right:1px solid var(--alas-line);
-  }
-  .rail-instances{display:flex;flex-direction:column;align-items:center;gap:.35rem;width:100%}
-  .rail-empty{width:3.2rem;text-align:center;font-size:.65rem;color:#9aa8b7;padding:.45rem 0}
-  .rail-spacer{flex:1;min-height:.25rem}
-  .rail-item,.rail-instance{
-    width:3.2rem;height:3.9rem;border:0;border-left:3px solid transparent;background:transparent;
-    color:var(--alas-text);font-size:.7rem;cursor:pointer;border-radius:0;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;
-  }
-  .rail-instance.offline{opacity:.45}
-  .rail-plus{width:2rem;height:2rem;display:flex;align-items:center;justify-content:center;border:1px solid #b8c3ce;color:#5d6f83;font-size:1.5rem;line-height:1}
-  .rail-icon{width:2rem;height:2rem;object-fit:contain;display:block}
-  .rail-item:hover,.rail-item.active,.rail-instance:hover,.rail-instance.active{color:var(--alas-accent);border-left-color:var(--alas-accent);background:#f4f3fb}
-  .rail-item span,.rail-instance span{line-height:1}
   .sidebar{
-    left:4.5rem!important;top:4rem!important;bottom:0!important;width:11.5rem!important;
+    left:0!important;top:4rem!important;bottom:0!important;width:11.5rem!important;
     z-index:91!important;padding-top:.75rem!important;
   }
   .sidebar .brand{display:none!important}
-  .main{margin-left:16rem!important}
+  .main{margin-left:11.5rem!important}
   .content{min-height:calc(100vh - 4rem)}
   @media(max-width:1000px){
     .alas-header{grid-template-columns:3.6rem minmax(0,1fr) auto!important}
@@ -386,7 +368,6 @@ HTML = r"""<!doctype html>
   @media(max-width:720px){
     .alas-header{height:auto!important;min-height:4rem;grid-template-columns:3rem minmax(0,1fr)!important;row-gap:.25rem}
     .alas-header .top-actions{grid-column:1/-1;justify-content:flex-start}
-    .alas-rail{display:none!important}
     .sidebar{position:static!important;width:auto!important;border-right:0!important;box-shadow:none!important;padding-top:.25rem!important}
     .sidebar nav{display:flex;overflow:auto}
     .main{margin-left:0!important}
@@ -481,16 +462,6 @@ HTML = r"""<!doctype html>
   </div>
 </header>
 <div class="app">
-  <aside class="alas-rail" aria-label="模拟器实例">
-    <div id="railInstances" class="rail-instances"><div class="rail-empty">识别中…</div></div>
-    <button class="rail-item" onclick="refreshAdbInstances()" title="重新识别模拟器实例">
-      <span class="rail-plus">+</span><span>刷新</span>
-    </button>
-    <div class="rail-spacer"></div>
-    <button class="rail-item" data-page="adb" data-title="设备连接" title="设备连接">
-      <img class="rail-icon" src="/gui/icon/setting.svg" alt=""><span>设备</span>
-    </button>
-  </aside>
   <aside class="sidebar">
     <nav>
       <button class="nav-item active" data-page="overview" data-title="运行总览">总览</button>
@@ -521,7 +492,7 @@ HTML = r"""<!doctype html>
       </details>
     </nav>
     <div class="side-bottom">
-      <div class="side-version">v1.6.1 · 本地小助手</div>
+      <div class="side-version">v1.6.2 · 本地小助手</div>
       <button class="side-update" onclick="checkUpdate()">检查更新</button>
       <button class="side-close" onclick="shutdownPanel()">关闭小助手</button>
     </div>
@@ -1101,13 +1072,13 @@ function switchPage(page, btn){
   currentPage = page;
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   const target = $('page-' + page); if(target) target.classList.add('active');
-  document.querySelectorAll('.nav-item,.rail-item').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b=>b.classList.remove('active'));
   document.querySelectorAll('[data-page="'+page+'"]').forEach(b=>{
     b.classList.add('active');
     const group = b.closest('details.menu-group');
     if(group) group.open = true;
   });
-  const item = document.querySelector('.nav-item[data-page="'+page+'"]') || document.querySelector('.rail-item[data-page="'+page+'"]');
+  const item = document.querySelector('.nav-item[data-page="'+page+'"]');
   const title = item ? (item.getAttribute('data-title') || '总览') : '总览';
   $('pageTitle').textContent = title;
   $('crumbPage').textContent = title;
@@ -1124,7 +1095,7 @@ function switchPage(page, btn){
   }
 }
 function switchPageByName(page){ switchPage(page, null); }
-document.querySelectorAll('.nav-item[data-page],.rail-item[data-page]').forEach(btn=>{
+document.querySelectorAll('.nav-item[data-page]').forEach(btn=>{
   btn.addEventListener('click', ()=>switchPage(btn.dataset.page, btn));
 });
 
@@ -1327,8 +1298,6 @@ async function loadConfig(){
   selectedSerial = selectedAdb();
   if($('adbCurrent')) $('adbCurrent').value = selectedSerial;
   initDisclaimer(!!data.disclaimer_accepted);
-  renderRailInstances();
-  if(!adbLoaded) scanAdb();
   poll();
 }
 async function saveSettings(silent){
@@ -1663,7 +1632,7 @@ async function openFailureFolder(){
   try { await api('/api/open_failures', {method:'POST'}); }
   catch(e){ toast('打开失败：' + e.message); }
 }
-async function scanAdb(notify){
+async function scanAdb(){
   if(adbScanning) return false;
   adbScanning = true;
   if($('adbScanHint')) $('adbScanHint').textContent = '正在扫描 MuMu 实例和 ADB 设备…';
@@ -1678,7 +1647,6 @@ async function scanAdb(notify){
     }
     if($('adbCurrent')) $('adbCurrent').value = selectedSerial || '';
     renderAdb();
-    renderRailInstances();
     if($('adbScanHint')){
       const online = adbInstances.filter(x => x.online).length;
       let hint = '识别到 ' + adbInstances.length + ' 个实例，' + online + ' 个在线。' + (data.adb ? ' ADB: ' + data.adb : '');
@@ -1686,7 +1654,6 @@ async function scanAdb(notify){
       if(cur && !cur.online) hint += ' 当前地址未在线，请启动对应实例或选择其他地址。';
       $('adbScanHint').textContent = hint;
     }
-    if(notify) toast('已识别到 ' + adbInstances.length + ' 个实例');
     ok = true;
   } catch(e) {
     adbLoaded = true;
@@ -1694,35 +1661,8 @@ async function scanAdb(notify){
     toast('ADB 识别失败：' + e.message, 5000);
   } finally {
     adbScanning = false;
-    renderRailInstances();
   }
   return ok;
-}
-function refreshAdbInstances(){ scanAdb(true); }
-function renderRailInstances(){
-  const box = $('railInstances');
-  if(!box) return;
-  box.innerHTML = '';
-  if(!adbLoaded){
-    box.innerHTML = '<div class="rail-empty">识别中…</div>';
-    return;
-  }
-  if(!adbInstances.length){
-    box.innerHTML = '<div class="rail-empty">无实例</div>';
-    return;
-  }
-  adbInstances.forEach((it, index) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'rail-instance' +
-      (it.serial && it.serial === selectedSerial ? ' active' : '') +
-      (!it.online ? ' offline' : '');
-    button.title = (it.name || 'ADB 设备') +
-      (it.serial ? ' · ' + it.serial : '') + (it.online ? '' : ' · 未在线');
-    button.innerHTML = '<img class="rail-icon" src="/gui/icon/run.svg" alt=""><span>实例' + (index + 1) + '</span>';
-    if(it.serial) button.onclick = () => useAdb(it.serial);
-    box.appendChild(button);
-  });
 }
 function renderAdb(){
   const box = $('adbList');
@@ -1772,7 +1712,6 @@ function useAdb(serial){
   if($('serial')) $('serial').value = serial;
   if($('adbCurrent')) $('adbCurrent').value = serial;
   renderAdb();
-  renderRailInstances();
   toast('已选择 ADB：' + serial + '（启动时生效）');
   saveSettings(true);
 }
