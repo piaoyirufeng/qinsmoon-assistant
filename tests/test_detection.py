@@ -9,6 +9,7 @@ from __future__ import print_function
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -113,6 +114,29 @@ class DetectionTest(unittest.TestCase):
             [("design_精钢底座设计图", 0), ("item_purple_内力丹", 1)],
         )
 
+    def test_ocr_disabled_design_is_not_replaced_by_similar_template(self):
+        # A mislabeled/missing template can make an enabled design look like
+        # the disabled design that is actually on the board.  When OCR reads
+        # the disabled label, the stale template trade must be dropped.
+        import numpy as np
+
+        cfg = Config(ROOT / "config.yaml")
+        cfg.data["screen"]["enabled_combos"] = ["design_玄铁外壳设计图"]
+        vm = TemplateMatcher(cfg)
+        vm.bottom_templates["玄铁外壳设计图"] = vm.bottom_templates["精钢底座设计图"].copy()
+        img = np.full((2560, 1440, 3), 235, dtype=np.uint8)
+        x = vm.columns[0]
+        top = vm.top_templates["元宝"]
+        h, w = top.shape[:2]
+        img[850 - h // 2:850 + h // 2, x - w // 2:x + w // 2] = top
+        bottom = vm.bottom_templates["精钢底座设计图"]
+        h, w = bottom.shape[:2]
+        img[1450 - h // 2:1450 + h // 2, x - w // 2:x + w // 2] = bottom
+        with patch("bot.ocr.available", return_value=True), \
+                patch("bot.ocr.ocr_text", return_value="精钢底座设计图"):
+            trades = vm.find_trades(img)
+        self.assertEqual(trades, [])
+
     def test_fragment_to_yuanbao(self):
         import numpy as np
         vm = TemplateMatcher(Config(ROOT / "config.yaml"))
@@ -167,6 +191,41 @@ class DetectionTest(unittest.TestCase):
         for actual, want in zip(values, expected):
             self.assertAlmostEqual(actual, want, places=0)
         self.assertEqual(values.index(min(values)), 4)
+
+    def test_soul_power_rejects_skipped_digit_with_unit(self):
+        # 19.7亿 with a missed 9 must not become 1.7亿 and be accepted.
+        reader = PowerReader()
+        original = reader.digit_reader._classify
+
+        def classify_without_nine(mask, min_margin=0.0):
+            digit = original(mask, min_margin=min_margin)
+            return None if digit == "9" else digit
+
+        reader.digit_reader._classify = classify_without_nine
+        img = self._image("soul_after.png")
+        self.assertIsNone(reader.read(img, (315, 1035, 470, 1100)))
+
+    def test_soul_power_reader_old_board_variants(self):
+        # Older board font: 11.2亿 / 4.0亿 / 7.3亿 / 1.3亿 / 21.1亿.
+        # This guards against adding an "8" sample that makes 3 read as 8.
+        reader = PowerReader()
+        img = self._image("soul_values_old.png")
+        regions = [
+            (0, 0, 155, 65), (0, 65, 145, 135), (0, 135, 140, 205),
+            (0, 205, 145, 280), (0, 280, 140, 355),
+        ]
+        values = [reader.read(img, r)[0] for r in regions]
+        expected = [1.12e9, 4.0e8, 7.3e8, 1.3e8, 2.11e9]
+        for actual, want in zip(values, expected):
+            self.assertAlmostEqual(actual, want, places=0)
+
+    def test_digit_margin_rejects_near_tie(self):
+        import numpy as np
+
+        reader = PowerReader()
+        mask = (reader.digit_reader.templates[0][1] > 0.4).astype(np.uint8) * 255
+        self.assertIsNone(reader.digit_reader._classify(mask, min_margin=1.0))
+        self.assertIsNotNone(reader.digit_reader._classify(mask, min_margin=0.0))
 
     def test_negative_page_guard(self):
         img = self._image("events3.png")

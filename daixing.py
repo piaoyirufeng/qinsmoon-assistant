@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 
 from bot.config import Config
+from bot.adb_serial import normalize_serial
 from bot.navigation import GameNavigator
 from bot.ocr import ocr_words
 from bot.popups import PopupDetector
@@ -306,8 +307,11 @@ def main():
     parser.add_argument("--config", default="config.yaml")
     parser.add_argument("--stamina", type=int, default=None)
     parser.add_argument("--source", choices=["yuanbao", "chicken"], default=None)
+    parser.add_argument("--serial", default=None, help="ADB 地址，例如 127.0.0.1:16416")
     args = parser.parse_args()
     cfg = Config(args.config)
+    if args.serial:
+        cfg.data.setdefault("device", {})["serial"] = normalize_serial(args.serial)
     if args.stamina is not None:
         cfg.data.setdefault("daixing", {})["stamina_extra"] = args.stamina
     if args.source:

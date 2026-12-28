@@ -10,6 +10,7 @@ from pathlib import Path
 import cv2
 
 from bot.config import Config
+from bot.adb_serial import normalize_serial
 from bot.navigation import GameNavigator
 from bot.ocr import ocr_words
 from bot.recognition import Recognition
@@ -244,8 +245,11 @@ def main():
     parser.add_argument("--color", action="append", default=None,
                         choices=["orange", "purple", "blue"],
                         help="可重复：orange / purple / blue")
+    parser.add_argument("--serial", default=None, help="ADB 地址，例如 127.0.0.1:16416")
     args = parser.parse_args()
     cfg = Config(args.config)
+    if args.serial:
+        cfg.data.setdefault("device", {})["serial"] = normalize_serial(args.serial)
     if args.draw_batches is not None:
         cfg.data.setdefault("hunpo", {})["draw_batches"] = max(0, args.draw_batches)
     if args.color:

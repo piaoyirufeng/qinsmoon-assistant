@@ -56,6 +56,10 @@ class PowerReader(object):
         if digit_reader is None:
             digit_reader = DigitReader((0, 0, 1, 1))
         self.digit_reader = digit_reader
+        # A rendered unit glyph mistakenly left in the number can sit almost
+        # tied with 8/2.  Real digits measured on old/new boards all have a
+        # top-two margin above 0.04, so reject only near-ties.
+        self.min_classify_margin = 0.02
         self.font_path = self.digit_reader.font_path
         self.units = {}
         for ch in "亿万":
@@ -142,7 +146,7 @@ class PowerReader(object):
 
     def _digits_from_component(self, comp):
         """Classify a digit; split touching bold-font digits when needed."""
-        digit = self.digit_reader._classify(comp)
+        digit = self.digit_reader._classify(comp, min_margin=self.min_classify_margin)
         if digit is not None:
             return digit
         h, w = comp.shape[:2]
@@ -157,8 +161,8 @@ class PowerReader(object):
         split = lo + int(np.argmin(projection[lo:hi]))
         if split <= 1 or split >= w - 1:
             return ""
-        left = self.digit_reader._classify(comp[:, :split])
-        right = self.digit_reader._classify(comp[:, split:])
+        left = self.digit_reader._classify(comp[:, :split], min_margin=self.min_classify_margin)
+        right = self.digit_reader._classify(comp[:, split:], min_margin=self.min_classify_margin)
         if left is not None and right is not None:
             return left + right
         return ""
@@ -219,7 +223,12 @@ class PowerReader(object):
         # A decimal without a recognized unit, or a trailing unknown glyph
         # (the 亿 unit failed OCR), is an invalid reading -- never silently
         # default it to 万 and risk challenging a 20亿 target as 20万.
-        if unit is None and ("." in text or unknown_components > 0):
+        # A skipped glyph can change the magnitude of the number.  With an
+        # explicit unit this was previously accepted (e.g. 12.7亿 with a
+        # missed "2" became 1.7亿), which could target an opponent ten times
+        # stronger than intended.  Unknown glyphs are always a failed read;
+        # the caller retries or uses another target.
+        if unknown_components > 0 or (unit is None and "." in text):
             return None
         return value * multiplier, unit
 
@@ -241,7 +250,7 @@ class DigitReader(object):
             (rgb[:, :, 0] > 165) & (rgb[:, :, 1] > 165) & (rgb[:, :, 2] > 150)
         ).astype(np.uint8) * 255
 
-    def _classify(self, mask):
+    def _classify(self, mask, min_margin=0.0):
         h, w = mask.shape
         if h <= 0:
             return None
@@ -249,14 +258,20 @@ class DigitReader(object):
         if w / float(h) < 0.45:
             return "1"
         norm = _normalize(mask).astype(np.float32) / 255.0
-        best_score, best_digit = 0.0, None
+        per_digit = {}
         for ch, template in self.templates:
             inter = np.logical_and(norm > 0.4, template > 0.4).sum()
             union = np.logical_or(norm > 0.4, template > 0.4).sum()
             score = inter / float(union) if union else 0.0
-            if score > best_score:
-                best_score, best_digit = score, ch
+            if score > per_digit.get(ch, 0.0):
+                per_digit[ch] = score
+        ranked = sorted(per_digit.items(), key=lambda item: item[1], reverse=True)
+        if not ranked:
+            return None
+        best_digit, best_score = ranked[0]
         if best_score < 0.42:
+            return None
+        if min_margin > 0 and len(ranked) > 1 and best_score - ranked[1][1] < min_margin:
             return None
         return best_digit
 

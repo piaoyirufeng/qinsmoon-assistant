@@ -11,6 +11,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from bot.config import Config
+from bot.adb_serial import normalize_serial
 from bot.device import AdbDevice
 from bot.treasure import TreasureBot
 from bot.vision import TemplateMatcher
@@ -105,8 +106,8 @@ def main():
     combo_keys = []
     if args.combos is not None:
         combo_keys = split_names(args.combos)
-        if not combo_keys:
-            print("[错误] --combos 不能为空")
+        if not combo_keys and not color_groups and not color_groups_silver:
+            print("[错误] --combos 不能为空（除非已启用花纹颜色兑换）")
             return 2
         cfg.data.setdefault("screen", {})["enabled_combos"] = combo_keys
     if args.enable and args.disable:
@@ -136,7 +137,7 @@ def main():
     cfg.data.setdefault("screen", {})["enabled"] = enabled
 
     adb_path = args.adb or cfg.get("device.adb", "auto")
-    serial = args.serial or cfg.get("device.serial", "127.0.0.1:16416")
+    serial = normalize_serial(args.serial or cfg.get("device.serial", "127.0.0.1:16416"))
     connect = bool(cfg.get("device.connect", True))
     live = bool(args.live) or (not bool(cfg.get("behavior.dry_run", True)) and not args.dry_run)
     if args.dry_run:

@@ -83,6 +83,7 @@ def main():
     parser.add_argument("--repo", help="覆盖 update_config.json 中的 github_repo")
     parser.add_argument("--replace", action="store_true", help="Release 已存在时删除同名附件并重新上传")
     parser.add_argument("--no-full", action="store_true", help="不附加完整包")
+    parser.add_argument("--no-installer", action="store_true", help="不附加 Windows 安装器")
     parser.add_argument("--build", action="store_true", help="发布前运行 build_package.py")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -102,11 +103,18 @@ def main():
     update_file = DIST / ("update_v%s.zip" % ver)
     full_file = DIST / ("秦时明月小助手_v%s.zip" % ver)
     patch_files = sorted(DIST.glob("patch_v*_to_v%s.zip" % ver))
+    installer_name = "QinsmoonAssistant_Setup_v%s.exe" % ver
+    installer_file = DIST / installer_name
+    if not installer_file.exists():
+        installer_file = DIST / ("秦时明月小助手_安装_v%s.exe" % ver)
     if not update_file.exists():
         print("找不到更新包: %s（先运行 python build_package.py）" % update_file)
         return 2
     if not args.no_full and not full_file.exists():
         print("找不到完整包: %s（或加 --no-full）" % full_file)
+        return 2
+    if not args.no_installer and not installer_file.exists():
+        print("找不到安装器: %s（或加 --no-installer）" % installer_file)
         return 2
 
     notes = ""
@@ -122,6 +130,8 @@ def main():
         print("增量补丁: %s" % patch_file)
     if not args.no_full:
         print("完整包: %s" % full_file)
+    if not args.no_installer:
+        print("安装器: %s" % installer_file)
     print("说明:\n%s" % notes)
     if args.dry_run:
         print("DRY-RUN：未调用 GitHub")
@@ -150,11 +160,13 @@ def main():
         return 1
     if release and args.replace:
         _, assets = api("GET", "https://api.github.com/repos/%s/releases/%s/assets?per_page=100" % (repo, release["id"]), headers)
+        managed_names = (
+            {"update_v%s.zip" % ver, "QinsmoonAssistant_v%s_full.zip" % ver,
+             installer_name, "秦时明月小助手_安装_v%s.exe" % ver}
+            | {p.name for p in patch_files}
+        )
         for asset in assets:
-            if asset.get("name") in (
-                {"update_v%s.zip" % ver, "QinsmoonAssistant_v%s_full.zip" % ver}
-                | {p.name for p in patch_files}
-            ):
+            if asset.get("name") in managed_names:
                 delete_asset(headers, repo, asset["id"])
                 print("已删除旧附件: %s" % asset["name"])
     else:
@@ -178,6 +190,9 @@ def main():
         print("已上传: %s (%s bytes)" % (a.get("name"), a.get("size")))
     if not args.no_full:
         a = upload_asset(headers, upload_url, full_file, "QinsmoonAssistant_v%s_full.zip" % ver)
+        print("已上传: %s (%s bytes)" % (a.get("name"), a.get("size")))
+    if not args.no_installer:
+        a = upload_asset(headers, upload_url, installer_file, installer_name)
         print("已上传: %s (%s bytes)" % (a.get("name"), a.get("size")))
     print("完成: %s" % release.get("html_url"))
     return 0

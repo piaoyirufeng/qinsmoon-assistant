@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 
 from bot.config import Config
+from bot.adb_serial import normalize_serial
 from bot.navigation import GameNavigator
 from bot.ocr import ocr_words
 from bot.popups import PopupDetector
@@ -218,9 +219,13 @@ class MonthCardBot(object):
 def main():
     parser = argparse.ArgumentParser(description="秦时明月·每日月卡领取")
     parser.add_argument("--config", default="config.yaml")
+    parser.add_argument("--serial", default=None, help="ADB 地址，例如 127.0.0.1:16416")
     args = parser.parse_args()
     try:
-        MonthCardBot(Config(args.config)).run()
+        cfg = Config(args.config)
+        if args.serial:
+            cfg.data.setdefault("device", {})["serial"] = normalize_serial(args.serial)
+        MonthCardBot(cfg).run()
         return 0
     except KeyboardInterrupt:
         return 130

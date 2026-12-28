@@ -46,6 +46,45 @@ def due_modules(modules, state, now, ignore_cooldown=False):
     return due
 
 
+def apply_panel_commands(modules, root, config_path="config.yaml"):
+    """Replace default module commands with the panel's effective commands."""
+    root = Path(root).resolve()
+    config_path = Path(config_path)
+    if root != ROOT or config_path.name != "config.yaml":
+        return False
+    try:
+        from control_panel import build_effective_task_commands
+        commands = build_effective_task_commands()
+    except Exception as exc:
+        print("[scheduler] 读取控制台任务参数失败，沿用 config.yaml: %s" % exc)
+        return False
+    applied = False
+    for module in modules:
+        command = commands.get(module.name)
+        if command:
+            module.command = command
+            applied = True
+    return applied
+
+
+def apply_task_overrides(modules, raw):
+    """Apply the JSON task map; reject malformed input instead of running all."""
+    try:
+        selected = json.loads(raw)
+    except Exception as exc:
+        raise ValueError("--tasks 不是有效 JSON：%s" % exc)
+    if not isinstance(selected, dict):
+        raise ValueError("--tasks 必须是任务名到布尔值的对象")
+    matched = 0
+    for module in modules:
+        if module.name in selected:
+            module.enabled = bool(selected[module.name])
+            matched += 1
+    if selected and matched == 0:
+        raise ValueError("--tasks 中没有匹配的任务名")
+    return matched
+
+
 def main():
     parser = argparse.ArgumentParser(description="统一任务调度器")
     parser.add_argument("--config", default="config.yaml")
@@ -66,15 +105,16 @@ def main():
     cfg = Config(args.config)
     root = Path(args.config).resolve().parent
     modules = configured_modules(cfg, root)
+    # Keep a single source of truth for task parameters.  The panel already
+    # persists user choices to gui_settings.json; use the exact same command
+    # builders as manual starts instead of config.yaml's older task defaults.
+    apply_panel_commands(modules, root, args.config)
     if args.tasks:
-        import json as _json
         try:
-            selected = _json.loads(args.tasks)
-            for module in modules:
-                if module.name in selected:
-                    module.enabled = bool(selected[module.name])
-        except Exception:
-            pass
+            apply_task_overrides(modules, args.tasks)
+        except ValueError as exc:
+            print("[scheduler] %s，拒绝运行" % exc)
+            return 2
     state_path = Path(args.state)
     state = {} if args.reset_state else load_state(state_path)
     cycles = 0
@@ -130,6 +170,7 @@ def main():
                 save_state(state_path, state)
         if not args.loop or (args.max_cycles and cycles >= args.max_cycles):
             break
+        print("[scheduler] 本轮完成，等待下一轮（%s 秒）" % args.interval, flush=True)
         time.sleep(max(1.0, args.interval))
     return 0
 

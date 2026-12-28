@@ -18,6 +18,7 @@ from datetime import datetime
 import cv2
 
 from bot.config import Config
+from bot.adb_serial import normalize_serial
 from bot.device import AdbDevice
 from bot.digits import PowerReader
 from bot.treasure import build_logger
@@ -531,7 +532,7 @@ def main():
     if args.free_refreshes is not None:
         cfg.data.setdefault("soul_road", {})["free_refreshes"] = args.free_refreshes
     if args.serial:
-        cfg.data.setdefault("device", {})["serial"] = args.serial
+        cfg.data.setdefault("device", {})["serial"] = normalize_serial(args.serial)
 
     bot = SoulRoadBot(cfg)
     try:

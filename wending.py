@@ -11,6 +11,7 @@ from pathlib import Path
 import cv2
 
 from bot.config import Config
+from bot.adb_serial import normalize_serial
 from bot.device import AdbDevice
 from bot.ocr import ocr_words_enhanced
 from bot.recognition import Recognition
@@ -514,7 +515,7 @@ def main():
     if args.no_claim:
         cfg.data.setdefault("wending", {})["claim_rewards"] = False
     if args.serial:
-        cfg.data.setdefault("device", {})["serial"] = args.serial
+        cfg.data.setdefault("device", {})["serial"] = normalize_serial(args.serial)
 
     bot = WendingBot(cfg)
     try:

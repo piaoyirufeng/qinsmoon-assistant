@@ -78,6 +78,10 @@ python tests\test_detection.py
 # 3. 构建完整包 + 更新包
 python build_package.py
 
+# 3.5 用 Inno Setup 编译 installer\qinsmoon_<版本>.iss
+# 并把 dist\秦时明月小助手_安装_v<版本>.exe 复制为
+# dist\QinsmoonAssistant_Setup_v<版本>.exe（GitHub 发布使用英文名）
+
 # 4. 发布到 GitHub Releases
 python publish_release.py --build
 ```
@@ -89,7 +93,9 @@ python publish_release.py --build
 - 用 `CHANGELOG.md` 当前版本段落作为 Release 说明
 - 创建 `vX.Y.Z` Release
 - 上传 `update_vX.Y.Z.zip`
+- 上传 `patch_v<旧版本>_to_vX.Y.Z.zip`（如果存在）
 - 上传 `QinsmoonAssistant_vX.Y.Z_full.zip`
+- 上传 `QinsmoonAssistant_Setup_vX.Y.Z.exe`
 
 如果想在已有 Release 上替换同名附件：
 
@@ -110,7 +116,7 @@ Classic Token 需要 `repo` 权限，建议有效期 7 天。
 
 ## 发布后检查
 
-1. 打开 GitHub Release 页面，确认两个附件都在
+1. 打开 GitHub Release 页面，确认更新包、增量补丁、完整包和安装器都在
 2. 打开控制台“检查更新”，确认最新版本号
 3. 下载更新包，确认能正常替换并保留配置
 4. 确认完整包大小合理（约 64 MB）

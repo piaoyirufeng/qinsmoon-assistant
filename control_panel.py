@@ -44,6 +44,7 @@ from urllib.parse import parse_qs, urlparse
 import yaml
 
 import updater
+from bot.adb_serial import normalize_serial
 from bot.config import Config
 from panel_html import HTML
 
@@ -53,7 +54,7 @@ SETTINGS_PATH = ROOT / "gui_settings.json"
 BACKUP_DIR = ROOT / "backups"
 URL_PATH = ROOT / "logs" / "panel_url.txt"
 DEFAULT_PORT = 8767
-PANEL_VERSION = "1.5.10"
+PANEL_VERSION = "1.6.0"
 
 
 def load_yaml(path):
@@ -92,6 +93,10 @@ def default_settings():
     soul_saved = saved.get("soul", {}) or {}
     wd_cfg = cfg.get("wending", {}) or {}
     wd_saved = saved.get("wending", {}) or {}
+    dx_cfg = cfg.get("daixing", {}) or {}
+    dx_saved = saved.get("daixing", {}) or {}
+    hp_cfg = cfg.get("hunpo", {}) or {}
+    hp_saved = saved.get("hunpo", {}) or {}
     settings = {
         "soul": {
             "max_power": soul_saved.get("max_power", soul_cfg.get("max_power", 0)),
@@ -104,6 +109,14 @@ def default_settings():
             "max_buys": wd_saved.get("max_buys", wd_cfg.get("max_buys", 10)),
             "claim_rewards": wd_saved.get("claim_rewards", wd_cfg.get("claim_rewards", True)),
         },
+        "daixing": {
+            "stamina_extra": dx_saved.get("stamina_extra", dx_cfg.get("stamina_extra", 480)),
+            "source": dx_saved.get("source", dx_cfg.get("stamina_source", "yuanbao")),
+        },
+        "hunpo": {
+            "colors": hp_saved.get("colors", hp_cfg.get("colors", ["orange", "purple", "blue"])),
+            "draw_batches": hp_saved.get("draw_batches", hp_cfg.get("draw_batches", 0)),
+        },
         "color_groups": saved.get("color_groups", cfg_get(cfg, "screen.color_groups", ["green", "blue", "purple"])),
         "color_groups_silver": saved.get("color_groups_silver", cfg_get(cfg, "screen.color_groups_silver", ["green", "blue", "purple"])),
         "max_exchanges": saved.get("max_exchanges", b.get("max_exchanges", 0)),
@@ -115,13 +128,15 @@ def default_settings():
         "max_exchange_failures": saved.get("max_exchange_failures", b.get("max_exchange_failures", 3)),
         "fast_mode": bool(saved.get("fast_mode", b.get("fast_mode", False))),
         "click_ms": saved.get("click_ms", b.get("click_ms", 80)),
-        "serial": saved.get("serial", d.get("serial", "127.0.0.1:16416")),
+        "serial": normalize_serial(saved.get("serial", d.get("serial", "127.0.0.1:16416"))),
         "mode": saved.get("mode", "live"),
         "disclaimer_accepted": bool(saved.get("disclaimer_accepted", False)),
         "enabled": {},
         "combinations": [],
         "scheduler_members": {},
         "scheduler_tasks": [],
+        "scheduler_loop": bool(saved.get("scheduler_loop", False)),
+        "scheduler_interval": max(5, int(saved.get("scheduler_interval", 30) or 30)),
     }
     saved_members = saved.get("scheduler_members", {}) or {}
     for name in ("treasure", "soul_road", "wending", "daixing", "month_card", "hunpo"):
@@ -178,6 +193,13 @@ def default_settings():
                 "label": "%s → %s" % (name, "任意" if bottom == "*" else bottom),
                 "enabled": False if first_combo_use else bool(saved_enabled.get(name, enabled_cfg.get(name, True))),
             })
+    # build_command() consumes a key->bool map.  The UI uses the richer
+    # ``combinations`` list, so derive the explicit map here; otherwise a
+    # scheduled treasure run omitted --combos and fell back to config.yaml.
+    settings["combos"] = {
+        str(item.get("key")): bool(item.get("enabled", False))
+        for item in settings["combinations"] if item.get("key")
+    }
     return settings, targets
 
 
@@ -225,7 +247,7 @@ def parse_settings(payload, targets):
         "max_exchange_failures": to_int(payload, "max_exchange_failures", "连续异常停止", 0),
         "fast_mode": bool(payload.get("fast_mode", False)),
         "click_ms": to_int(payload, "click_ms", "点击按压(ms)", 40),
-        "serial": str(payload.get("serial", "")).strip(),
+        "serial": normalize_serial(payload.get("serial", "")),
         "mode": mode,
         "enabled": {name: bool(enabled.get(name, True)) for name in targets},
         "combos": {str(key): bool(value) for key, value in combos.items()} if isinstance(combos, dict) and combos else {},
@@ -254,7 +276,10 @@ def build_command(settings, targets):
     cmd += ["--color-silver-groups", ",".join(silver_groups)]
     combo_map = settings.get("combos") or {}
     active_combos = [key for key, on in combo_map.items() if on]
-    if active_combos:
+    if combo_map:
+        # An explicit (possibly empty) map is authoritative.  Omitting
+        # --combos when every named combo is unchecked made run.py fall back
+        # to config.yaml and silently re-enable those combos.
         cmd += ["--combos", ",".join(active_combos)]
     elif not groups:
         cmd += ["--enable", ",".join([name for name in targets if settings["enabled"].get(name)])]
@@ -284,7 +309,7 @@ def parse_soul_settings(payload):
             "max_power": max_power,
             "max_challenges": max_challenges,
             "free_refreshes": free_refreshes,
-            "serial": str(soul.get("serial", "")).strip(),
+            "serial": normalize_serial(soul.get("serial", payload.get("serial", ""))),
         }
     }
 
@@ -298,8 +323,9 @@ def build_soul_command(settings):
         "--max-challenges", str(soul["max_challenges"]),
         "--free-refreshes", str(soul["free_refreshes"]),
     ]
-    if soul.get("serial"):
-        cmd += ["--serial", soul["serial"]]
+    serial = normalize_serial(soul.get("serial") or settings.get("serial"))
+    if serial:
+        cmd += ["--serial", serial]
     return cmd
 
 
@@ -320,7 +346,7 @@ def parse_wending_settings(payload):
             "buy_attempts": bool(wd.get("buy_attempts", True)),
             "max_buys": max_buys,
             "claim_rewards": bool(wd.get("claim_rewards", True)),
-            "serial": str(wd.get("serial", "")).strip(),
+            "serial": normalize_serial(wd.get("serial", payload.get("serial", ""))),
         }
     }
 
@@ -337,8 +363,9 @@ def build_wending_command(settings):
         cmd.append("--no-buy")
     if not wd.get("claim_rewards", True):
         cmd.append("--no-claim")
-    if wd.get("serial"):
-        cmd += ["--serial", wd["serial"]]
+    serial = normalize_serial(wd.get("serial") or settings.get("serial"))
+    if serial:
+        cmd += ["--serial", serial]
     return cmd
 
 
@@ -355,21 +382,30 @@ def parse_daixing_settings(payload):
     source = str(data.get("source", "yuanbao"))
     if source not in ("yuanbao", "chicken"):
         raise ValueError("体力来源只能是 chicken 或 yuanbao")
-    return {"daixing": {"stamina_extra": stamina, "source": source}}
+    serial = normalize_serial(data.get("serial", payload.get("serial", "")))
+    return {"daixing": {"stamina_extra": stamina, "source": source, "serial": serial}}
 
 
 def build_daixing_command(settings):
     data = settings["daixing"]
-    return [
+    cmd = [
         sys.executable,
         str(ROOT / "daixing.py"),
         "--stamina", str(data["stamina_extra"]),
         "--source", data["source"],
     ]
+    serial = normalize_serial(data.get("serial") or settings.get("serial"))
+    if serial:
+        cmd += ["--serial", serial]
+    return cmd
 
 
-def build_month_card_command():
-    return [sys.executable, str(ROOT / "month_card.py")]
+def build_month_card_command(settings=None):
+    cmd = [sys.executable, str(ROOT / "month_card.py")]
+    serial = normalize_serial((settings or {}).get("serial") or (settings or {}).get("month_card", {}).get("serial"))
+    if serial:
+        cmd += ["--serial", serial]
+    return cmd
 
 
 def parse_hunpo_settings(payload):
@@ -388,7 +424,8 @@ def parse_hunpo_settings(payload):
         raise ValueError("十连抽数必须是数字")
     if draw_batches < 0:
         raise ValueError("十连抽数不能小于 0")
-    return {"hunpo": {"colors": colors, "draw_batches": draw_batches}}
+    serial = normalize_serial(data.get("serial", payload.get("serial", "")))
+    return {"hunpo": {"colors": colors, "draw_batches": draw_batches, "serial": serial}}
 
 
 def parse_scheduler_settings(payload):
@@ -425,11 +462,39 @@ def build_scheduler_command(settings=None):
 
 
 def build_hunpo_command(settings):
+    data = settings["hunpo"]
     cmd = [sys.executable, str(ROOT / "hunpo.py"),
-           "--draw-batches", str(settings["hunpo"].get("draw_batches", 0))]
-    for color in settings["hunpo"]["colors"]:
+           "--draw-batches", str(data.get("draw_batches", 0))]
+    for color in data["colors"]:
         cmd += ["--color", color]
+    serial = normalize_serial(data.get("serial") or settings.get("serial"))
+    if serial:
+        cmd += ["--serial", serial]
     return cmd
+
+
+def build_effective_task_commands():
+    """Build the same commands for scheduler runs and manual starts.
+
+    This is the single bridge from the saved panel settings to every task
+    runner.  Without it the scheduler used config.yaml defaults while manual
+    buttons used gui_settings.json, so the same module behaved differently
+    depending on how it was launched.
+    """
+    settings, targets = default_settings()
+    # A scheduled run is a live run.  The treasure page's "试运行" mode is a
+    # manual probe and must not silently make one module dry while the other
+    # scheduled modules click the game.
+    treasure_settings = dict(settings)
+    treasure_settings["mode"] = "live"
+    return {
+        "treasure": build_command(treasure_settings, targets),
+        "soul_road": build_soul_command(parse_soul_settings(settings)),
+        "wending": build_wending_command(parse_wending_settings(settings)),
+        "daixing": build_daixing_command(parse_daixing_settings(settings)),
+        "month_card": build_month_card_command(settings),
+        "hunpo": build_hunpo_command(parse_hunpo_settings(settings)),
+    }
 
 
 class BotState(object):
@@ -483,6 +548,9 @@ class BotState(object):
             if "[scheduler] 执行" in line:
                 self.current_subtask = line.split("[scheduler] 执行", 1)[1].strip()
                 self.progress = self.current_subtask
+            if "[scheduler] 本轮完成，等待下一轮" in line:
+                self.current_subtask = None
+                self.progress = "本轮完成，等待下一轮"
             if "兑换进度:" in line:
                 text = line.split("兑换进度:", 1)[1].strip()
                 self.progress = text
@@ -554,6 +622,17 @@ class BotState(object):
                 if len(numbers) >= 2:
                     self.refreshes = numbers[0]
                     self.exchanges = numbers[1]
+            elif self.task in ("daixing", "hunpo", "month_card"):
+                # These three runners have no dedicated progress grammar.
+                # Without a fallback the panel stayed on "启动中…" for the
+                # whole run even though useful status lines were arriving.
+                text = line.strip()
+                parts = text.split(" ", 1)
+                if (len(parts) == 2 and len(parts[0]) == 8
+                        and parts[0][2] == ":" and parts[0][5] == ":"):
+                    text = parts[1]
+                if text:
+                    self.progress = text[:120]
 
     def _spawn(self, cmd, task, target_contribution=0, mode="live"):
         with self.lock:
@@ -563,9 +642,6 @@ class BotState(object):
             env["PYTHONIOENCODING"] = "utf-8"
             env["PYTHONUNBUFFERED"] = "1"
             creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0
-            self._append("")
-            self._append("=" * 70)
-            self._append("启动: " + " ".join(cmd))
             try:
                 self.process = subprocess.Popen(
                     cmd,
@@ -583,6 +659,15 @@ class BotState(object):
                 self.status = "启动失败"
                 self._append("启动失败: %s" % exc)
                 raise
+            # Clear the old transcript only after the child process exists.
+            # The UI used to clear before calling the API, so clicking Start
+            # while another task was running erased the live log and then
+            # failed with "已有任务在运行".
+            self.lines.clear()
+            self.dropped = 0
+            self._append("")
+            self._append("=" * 70)
+            self._append("启动: " + " ".join(cmd))
             self.command = cmd
             self.running = True
             self.status = "运行中"
@@ -644,11 +729,13 @@ class BotState(object):
             "live",
         )
 
-    def start_month_card(self):
+    def start_month_card(self, serial=""):
         if not self.disclaimer_accepted():
             raise RuntimeError("请先阅读并勾选同意免责声明")
+        if serial:
+            self.save_serial(serial)
         self._spawn(
-            build_month_card_command(),
+            build_month_card_command({"serial": serial}),
             "month_card",
             0,
             "live",
@@ -664,6 +751,8 @@ class BotState(object):
         members = dict((settings or {}).get("tasks", {}))
         data = load_json(SETTINGS_PATH) or {}
         data["scheduler_members"] = members
+        data["scheduler_loop"] = bool((settings or {}).get("loop", False))
+        data["scheduler_interval"] = max(5.0, float((settings or {}).get("interval", 30) or 30))
         with SETTINGS_PATH.open("w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
         # Persist membership into automation.tasks so a fresh scheduler
@@ -862,7 +951,11 @@ class BotState(object):
 
     def save_settings(self, settings):
         existing = load_json(SETTINGS_PATH) or {}
-        data = dict(settings)
+        # Keep unrelated sections (soul/wending/daixing/scheduler members)
+        # intact.  Replacing the whole file here silently discarded them
+        # every time the treasure page saved or started a task.
+        data = dict(existing)
+        data.update(settings)
         data["disclaimer_accepted"] = bool(
             existing.get("disclaimer_accepted", settings.get("disclaimer_accepted", False))
         )
@@ -872,12 +965,45 @@ class BotState(object):
     def save_soul_settings(self, settings):
         data = load_json(SETTINGS_PATH) or {}
         data["soul"] = settings["soul"]
+        serial = normalize_serial(settings["soul"].get("serial") or "")
+        if serial:
+            data["serial"] = serial
         with SETTINGS_PATH.open("w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
 
     def save_wending_settings(self, settings):
         data = load_json(SETTINGS_PATH) or {}
         data["wending"] = settings["wending"]
+        serial = normalize_serial(settings["wending"].get("serial") or "")
+        if serial:
+            data["serial"] = serial
+        with SETTINGS_PATH.open("w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+
+    def save_daixing_settings(self, settings):
+        data = load_json(SETTINGS_PATH) or {}
+        data["daixing"] = settings["daixing"]
+        serial = normalize_serial(settings["daixing"].get("serial") or "")
+        if serial:
+            data["serial"] = serial
+        with SETTINGS_PATH.open("w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+
+    def save_hunpo_settings(self, settings):
+        data = load_json(SETTINGS_PATH) or {}
+        data["hunpo"] = settings["hunpo"]
+        serial = normalize_serial(settings["hunpo"].get("serial") or "")
+        if serial:
+            data["serial"] = serial
+        with SETTINGS_PATH.open("w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+
+    def save_serial(self, serial):
+        serial = normalize_serial(serial)
+        if not serial:
+            return
+        data = load_json(SETTINGS_PATH) or {}
+        data["serial"] = serial
         with SETTINGS_PATH.open("w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
 
@@ -934,8 +1060,11 @@ class Handler(BaseHTTPRequestHandler):
         elif parsed.path == "/api/config":
             self.relay_config()
         elif parsed.path == "/api/adb/scan":
-            from bot.adb_detect import scan_adb
-            self._json(scan_adb())
+            try:
+                from bot.adb_detect import scan_adb
+                self._json(scan_adb())
+            except Exception as exc:
+                self._json({"ok": False, "error": "ADB 识别失败：%s" % exc}, 400)
         elif parsed.path == "/api/update/local/available":
             local = ROOT / "update.zip"
             self._json({"ok": local.exists(), "path": str(local)})
@@ -970,7 +1099,10 @@ class Handler(BaseHTTPRequestHandler):
         elif parsed.path == "/api/scheduler/status":
             self._json({"tasks": self.state.scheduler_status()})
         elif parsed.path == "/api/device/test":
-            self._json({"ok": True, "device": self.state.device_self_test()})
+            try:
+                self._json({"ok": True, "device": self.state.device_self_test()})
+            except Exception as exc:
+                self._json({"ok": False, "error": "设备自检失败：%s" % exc}, 400)
         elif parsed.path == "/api/state":
             qs = parse_qs(parsed.query)
             try:
@@ -1057,23 +1189,49 @@ class Handler(BaseHTTPRequestHandler):
                 settings = parse_scheduler_settings(payload)
                 self.state.start_scheduler(settings)
                 self._json({"ok": True})
+            elif parsed.path == "/api/soul/save":
+                payload = self._read_json()
+                self.state.save_soul_settings(parse_soul_settings(payload))
+                self._json({"ok": True})
+            elif parsed.path == "/api/wending/save":
+                payload = self._read_json()
+                self.state.save_wending_settings(parse_wending_settings(payload))
+                self._json({"ok": True})
+            elif parsed.path == "/api/daixing/save":
+                payload = self._read_json()
+                self.state.save_daixing_settings(parse_daixing_settings(payload))
+                self._json({"ok": True})
+            elif parsed.path == "/api/hunpo/save":
+                payload = self._read_json()
+                self.state.save_hunpo_settings(parse_hunpo_settings(payload))
+                self._json({"ok": True})
+            elif parsed.path == "/api/serial/save":
+                payload = self._read_json()
+                self.state.save_serial(payload.get("serial", ""))
+                self._json({"ok": True})
             elif parsed.path == "/api/hunpo/start":
                 if not self.state.disclaimer_accepted():
                     raise RuntimeError("请先阅读并勾选同意免责声明")
                 payload = self._read_json()
                 settings = parse_hunpo_settings(payload)
+                self.state.save_hunpo_settings(settings)
                 self.state.start_hunpo(settings)
                 self._json({"ok": True})
             elif parsed.path == "/api/month/start":
                 if not self.state.disclaimer_accepted():
                     raise RuntimeError("请先阅读并勾选同意免责声明")
-                self.state.start_month_card()
+                payload = self._read_json()
+                serial = normalize_serial(payload.get("serial", ""))
+                if not serial:
+                    serial = normalize_serial((load_json(SETTINGS_PATH) or {}).get("serial", ""))
+                self.state.start_month_card(serial)
                 self._json({"ok": True})
             elif parsed.path == "/api/daixing/start":
                 if not self.state.disclaimer_accepted():
                     raise RuntimeError("请先阅读并勾选同意免责声明")
                 payload = self._read_json()
                 settings = parse_daixing_settings(payload)
+                self.state.save_daixing_settings(settings)
                 self.state.start_daixing(settings)
                 self._json({"ok": True})
             elif parsed.path == "/api/wending/start":
@@ -1240,4 +1398,3 @@ if __name__ == "__main__":
         except OSError:
             pass
         raise
-

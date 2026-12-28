@@ -325,7 +325,11 @@ class TreasureBot(object):
             if self.vision._is_excluded_item(screen, col_x, self.vision.top_y):
                 self.log("  [%s] 上排是禁止兑换的材料，跳过" % label)
                 return False
-            current_color = self.vision._quality_color(screen, col_x, self.vision.top_y)
+            # Use the same resolver as the initial scan.  Items such as
+            # 天河霓裳 need the explicit override because their artwork hides
+            # the quality cloud; sampling alone would reject a valid trade.
+            current_color = (self.vision._known_top_quality(screen, col_x)
+                             or self.vision._quality_color(screen, col_x, self.vision.top_y))
             if current_color != trade.top_name:
                 self.log("  [%s] 兑换前颜色复核不一致（%s），跳过"
                          % (label, current_color or "未知"))

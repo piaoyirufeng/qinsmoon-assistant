@@ -443,9 +443,17 @@ class TemplateMatcher(object):
         crop = screen[1500:1670, x1:x2]
         if crop.size == 0:
             return False
-        tmp = os.path.join(tempfile.gettempdir(), "dsh_design_guard_%d.png" % column)
-        cv2.imwrite(tmp, crop)
-        text = compact(ocr_text(tmp))
+        fd, tmp = tempfile.mkstemp(prefix="qsm_design_guard_%d_" % column, suffix=".png")
+        os.close(fd)
+        try:
+            if not cv2.imwrite(tmp, crop):
+                return False
+            text = compact(ocr_text(tmp))
+        finally:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
         if not text:
             return False
         for combo in self.combinations:
@@ -568,6 +576,7 @@ class TemplateMatcher(object):
         import tempfile
         trades = []
         self.disabled_design_labels = []
+        self.disabled_design_columns = set()
         label_y1, label_y2 = 1500, 1670
         for col, cx in enumerate(self.columns):
             region = (cx - 95, self.top_y - 95, cx + 95, self.top_y + 95)
@@ -580,9 +589,17 @@ class TemplateMatcher(object):
             crop = screen[label_y1:label_y2, x1:x2]
             if crop.size == 0:
                 continue
-            tmp = os.path.join(tempfile.gettempdir(), "dsh_design_%d.png" % col)
-            cv2.imwrite(tmp, crop)
-            text = compact(ocr_text(tmp))
+            fd, tmp = tempfile.mkstemp(prefix="qsm_design_%d_" % col, suffix=".png")
+            os.close(fd)
+            try:
+                if not cv2.imwrite(tmp, crop):
+                    continue
+                text = compact(ocr_text(tmp))
+            finally:
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
             if not text:
                 continue
             matched = False
@@ -627,12 +644,14 @@ class TemplateMatcher(object):
                     if name and (name in text or (stem and stem in text)):
                         if name not in self.disabled_design_labels:
                             self.disabled_design_labels.append(name)
+                        self.disabled_design_columns.add(col)
                         break
         return trades
 
     def find_trades(self, screen):
         """Named combos first, then color-mode equipment/fragments."""
         self.disabled_design_labels = []
+        self.disabled_design_columns = set()
         named = self._find_named_trades(screen)
         chosen = {t.column: t for t in named}
         # Design artwork templates are visually similar and were previously
@@ -658,6 +677,13 @@ class TemplateMatcher(object):
             # present; templates are used for fast non-design boards.
             for trade in ocr_trades:
                 chosen[trade.column] = trade
+            # If OCR identifies a design whose combo is disabled, do not
+            # retain a similar-looking enabled design from template matching.
+            # Design artwork is easy to confuse; the label is authoritative.
+            for col in self.disabled_design_columns:
+                current = chosen.get(col)
+                if current and "设计图" in str(current.bottom_name or ""):
+                    chosen.pop(col, None)
         if not self.color_mode:
             return [chosen[c] for c in sorted(chosen)]
         colors = self.find_color_trades(screen)

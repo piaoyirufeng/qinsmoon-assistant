@@ -252,6 +252,7 @@ HTML = r"""<!doctype html>
   .btn.ghost{background:#fff!important;color:var(--alas-text)!important;border-color:var(--alas-line)!important}
   .btn.ghost:hover{border-color:var(--alas-accent)!important;color:var(--alas-accent)!important}
   .btn.link{color:var(--alas-accent)!important}
+  .app{min-height:calc(100vh - 4rem)}
   .content{padding:.625rem!important;max-width:none!important;background:var(--alas-bg)}
   .page.active{animation:none}
   .card,.panel,.metric{
@@ -272,7 +273,7 @@ HTML = r"""<!doctype html>
   .hero-progress{color:var(--alas-accent)!important}
   .overview-grid{
     grid-template-columns:minmax(16rem,20rem) minmax(24rem,1fr)!important;
-    gap:.625rem!important;height:calc(100vh - 4.65rem)!important;
+    gap:.625rem!important;height:calc(100vh - 5.25rem)!important;
   }
   .sched-col,.task-item,.combo-card,.adb-item,.sched-task{
     border-radius:0!important;background:#fff!important;border-color:var(--alas-line)!important;
@@ -387,6 +388,7 @@ HTML = r"""<!doctype html>
   }
 
   /* Overview: ALAS scheduler three-section column */
+  .overview-grid>.task-panel{align-self:start}
   .task-panel .panel-head{padding:.6rem .75rem!important;min-height:3rem}
   .task-panel .panel-head h2{font-size:1.25rem!important;margin:0!important}
   .task-panel .panel-body{padding:.3125rem!important;overflow:hidden!important}
@@ -398,9 +400,9 @@ HTML = r"""<!doctype html>
     margin:0!important;padding:.625rem!important;min-height:0!important;
     display:grid!important;grid-template-rows:auto auto 1fr!important;
   }
-  .task-panel .sched-col:nth-child(1){flex:0 0 7.75rem}
-  .task-panel .sched-col:nth-child(2){flex:0 0 13rem}
-  .task-panel .sched-col:nth-child(3){flex:1 1 auto}
+  .task-panel .sched-col:nth-child(1),
+  .task-panel .sched-col:nth-child(2),
+  .task-panel .sched-col:nth-child(3){flex:0 0 auto}
   .task-panel .sched-col h3{
     font-size:1.25rem!important;font-weight:500!important;letter-spacing:0!important;
     text-transform:none!important;color:var(--alas-text)!important;margin:0 .625rem .35rem!important;
@@ -410,7 +412,7 @@ HTML = r"""<!doctype html>
   }
   .task-panel #schedRunning,
   .task-panel #schedQueue,
-  .task-panel #schedWaiting{overflow-y:auto!important;min-height:0}
+  .task-panel #schedWaiting{overflow:visible!important;min-height:0}
   .task-panel .sched-task{
     display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
     align-items:center!important;gap:.35rem!important;
@@ -445,6 +447,16 @@ HTML = r"""<!doctype html>
   #page-soul .metrics,
   #page-wending .metrics,
   #page-daily .metrics{margin-bottom:.625rem!important}
+  .field .check-line{
+    display:flex!important;align-items:center;gap:.45rem;
+    margin:0 0 .35rem!important;font-size:.85rem!important;line-height:1.45;
+    color:var(--text)!important;cursor:pointer;
+  }
+  .field .check-line input[type="checkbox"],
+  .field .check-line input[type="radio"]{
+    width:1rem!important;height:1rem!important;margin:0!important;padding:0!important;
+    border:0!important;border-radius:0!important;flex:0 0 auto;accent-color:var(--alas-accent);
+  }
 </style>
 </head>
 <body>
@@ -469,7 +481,7 @@ HTML = r"""<!doctype html>
       <img class="rail-icon" src="/gui/icon/home.svg" alt=""><span>主页</span>
     </button>
     <button class="rail-item" data-page="settings" data-title="兑换设置" title="设置">
-      <img class="rail-icon" src="/gui/icon/run.svg" alt=""><span>alas</span>
+      <img class="rail-icon" src="/gui/icon/run.svg" alt=""><span>兑换</span>
     </button>
     <button class="rail-item" data-page="logs" data-title="运行日志" title="管理">
       <img class="rail-icon" src="/gui/icon/setting.svg" alt=""><span>管理</span>
@@ -505,7 +517,7 @@ HTML = r"""<!doctype html>
       </details>
     </nav>
     <div class="side-bottom">
-      <div class="side-version">v1.5.10 · 本地小助手</div>
+      <div class="side-version">v1.6.0 · 本地小助手</div>
       <button class="side-update" onclick="checkUpdate()">检查更新</button>
       <button class="side-close" onclick="shutdownPanel()">关闭小助手</button>
     </div>
@@ -524,7 +536,7 @@ HTML = r"""<!doctype html>
               <div style="display:flex;gap:8px;align-items:center">
                 <span class="scheduler-state" id="schedulerState">空闲</span>
                 <button class="btn ghost mini" onclick="openSchedulerSettings()">设置</button>
-                <button id="btnStart" class="btn primary mini" onclick="startCurrentTask()">开始</button>
+                <button id="btnStart" class="btn primary mini task-start" onclick="startCurrentTask()">开始</button>
                 <button id="btnStop" class="btn danger mini" onclick="stopBot()" disabled>停止</button>
               </div>
             </div>
@@ -557,7 +569,7 @@ HTML = r"""<!doctype html>
                 </div>
                 <div class="task-progress" id="taskTreasureProgress">等待开始</div>
                 <div class="task-actions">
-                  <button id="taskTreasureStart" class="btn primary mini" onclick="startBot()">开始</button>
+                  <button id="taskTreasureStart" class="btn primary mini task-start" onclick="startBot()">开始</button>
                   <button class="btn ghost mini" onclick="switchPageByName('settings')">设置</button>
                 </div>
               </div>
@@ -664,7 +676,7 @@ HTML = r"""<!doctype html>
             </div>
           </div>
           <div class="actions" style="margin-top:14px">
-            <button class="btn primary" onclick="startHunpo()">开始魂魄兑换</button>
+            <button class="btn primary task-start" onclick="startHunpo()">开始魂魄兑换</button>
             <button class="btn danger" onclick="stopBot()">停止</button>
           </div>
         </div>
@@ -720,7 +732,7 @@ HTML = r"""<!doctype html>
           </div>
           <div class="actions">
             <button class="btn ghost" onclick="saveSettings()">保存设置</button>
-            <button class="btn primary" onclick="startBot()">开始运行</button>
+            <button class="btn primary task-start" onclick="startBot()">开始运行</button>
           </div>
         </div>
 
@@ -752,7 +764,7 @@ HTML = r"""<!doctype html>
           <div class="card-head"><h2>魂道挑战</h2><span class="muted">自动选择最低战力</span></div>
           <div class="notice">自动读取五个目标战力，优先挑战最低目标，结算后继续；挑战次数用完或没有结算时安全停止。</div>
           <div class="actions" style="margin-top:14px">
-            <button class="btn primary" onclick="startSoul()">开始魂道</button>
+            <button class="btn primary task-start" onclick="startSoul()">开始魂道</button>
             <button class="btn ghost" onclick="switchPageByName('soul')">魂道设置</button>
           </div>
         </div>
@@ -760,7 +772,7 @@ HTML = r"""<!doctype html>
           <div class="card-head"><h2>问鼎挑战</h2><span class="muted">挑战 / 购买次数 / 领奖</span></div>
           <div class="notice">按问鼎设置自动挑战、购买次数并领取奖励；停在上一次挑战页面时先确认页面状态。</div>
           <div class="actions" style="margin-top:14px">
-            <button class="btn primary" onclick="startWending()">开始问鼎</button>
+            <button class="btn primary task-start" onclick="startWending()">开始问鼎</button>
             <button class="btn ghost" onclick="switchPageByName('wending')">问鼎设置</button>
           </div>
         </div>
@@ -806,7 +818,7 @@ HTML = r"""<!doctype html>
             </div>
           </div>
           <div class="actions">
-            <button class="btn primary" onclick="startSoul()">开始魂道</button>
+            <button class="btn primary task-start" onclick="startSoul()">开始魂道</button>
             <button class="btn danger" onclick="stopBot()">停止</button>
             <button class="btn ghost" onclick="switchPageByName('logs')">查看日志</button>
           </div>
@@ -854,7 +866,7 @@ HTML = r"""<!doctype html>
             </div>
           </div>
           <div class="actions">
-            <button class="btn primary" onclick="startWending()">开始问鼎</button>
+            <button class="btn primary task-start" onclick="startWending()">开始问鼎</button>
             <button class="btn danger" onclick="stopBot()">停止</button>
             <button class="btn ghost" onclick="switchPageByName('logs')">查看日志</button>
           </div>
@@ -880,7 +892,7 @@ HTML = r"""<!doctype html>
             </div>
           </div>
           <div class="actions">
-            <button class="btn primary" onclick="startDaixing()">开始代行司</button>
+            <button class="btn primary task-start" onclick="startDaixing()">开始代行司</button>
             <button class="btn danger" onclick="stopBot()">停止</button>
             <button class="btn ghost" onclick="switchPageByName('logs')">查看日志</button>
           </div>
@@ -898,7 +910,7 @@ HTML = r"""<!doctype html>
             自动进入“活动 → 材料月卡 / 超值月卡”，点击蓝色领取按钮并确认奖励弹窗。已领取的月卡会自动跳过。
           </div>
           <div class="actions" style="margin-top:14px">
-            <button class="btn primary" onclick="startMonthCard()">领取月卡奖励</button>
+            <button class="btn primary task-start" onclick="startMonthCard()">领取月卡奖励</button>
             <button class="btn danger" onclick="stopBot()">停止</button>
             <button class="btn ghost" onclick="switchPageByName('logs')">查看日志</button>
           </div>
@@ -911,7 +923,9 @@ HTML = r"""<!doctype html>
             <h2>运行日志</h2>
             <div class="log-head-actions">
               <span id="logCount">0 行</span>
+              <input id="logFilterPage" placeholder="筛选日志…" oninput="applyLogFilter()" style="width:140px;padding:6px 8px;border:1px solid var(--line);background:#fff;font-size:12px">
               <button class="btn ghost" onclick="openLogs()">打开日志目录</button>
+              <button class="btn ghost" onclick="openFailures()">失败现场</button>
               <button class="btn ghost" onclick="clearLog()">清空日志</button>
             </div>
           </div>
@@ -927,7 +941,7 @@ HTML = r"""<!doctype html>
             <li>回到本控制台，先在“禁地兑换”里选择组合和参数。</li>
             <li>第一次建议选“试运行”，点“开始运行”，看日志和识别框是否正确。</li>
             <li>确认无误后选“正式运行”，点“开始运行”。</li>
-            <li>正式运行会真实点击；停止时点右上角“停止”，或在侧边栏“关闭小助手”。</li>
+            <li>正式运行会真实点击；停止时点调度器标题栏的“停止”，或在侧边栏“关闭小助手”。</li>
           </ol>
         </div>
         <div class="card">
@@ -940,7 +954,7 @@ HTML = r"""<!doctype html>
             <li><code>连续异常停止=0</code>：兑换失败只跳过本列，刷新后继续尝试；大于 0 才按连续异常阈值停止。</li>
             <li><code>点击按压=80ms</code>：点不动时可以改 100~120。</li>
             <li><b>装备/碎片</b>：同一装备和对应碎片共用一个开关，优先兑换完整装备，装备不足自动切换碎片；橙色已排除。</li>
-            <li><b>首次使用</b>：所有兑换组合默认关闭，至少手动开启一个才能启动。</li>
+            <li><b>首次使用</b>：所有具名兑换组合默认关闭；可开启具名组合，或使用下方的花纹颜色规则。</li>
             <li><b>魂道/问鼎奖励</b>：达到目标挑战次数后，统一领取一次奖励，直到没有可领取项。</li>
           </ul>
         </div>
@@ -1011,6 +1025,7 @@ if(window.desktopWindow) document.body.classList.add('electron');
 let targets = [], anyBottom = {}, logLines = [], logOffset = 0, running = false, pollTimer = null, currentPage = 'overview';
 let logAutoScroll = true, adbInstances = [], adbLoaded = false, selectedSerial = '', schedulerTasks = [], schedulerStatus = {};
 let disclaimerAccepted = false, wasRunning = false;
+let latestState = {};
 function enableNotifications(){
   if(!('Notification' in window)) { toast('当前环境不支持桌面通知'); return; }
   if(Notification.permission === 'default') Notification.requestPermission();
@@ -1030,6 +1045,16 @@ const DISCLAIMER_HTML = `
 `;
 
 function $(id){ return document.getElementById(id); }
+function normalizeAdbInput(value){
+  let v = String(value || '').trim().replace(/[。，]/g, '.').replace(/：/g, ':').replace(/\s+/g, '');
+  v = v.replace(/127\.0\.0\.1\./g, '127.0.0.1:');
+  if(/^\d+$/.test(v)){
+    const port = parseInt(v, 10);
+    if(port >= 1000 && port <= 65535) v = '127.0.0.1:' + port;
+  }
+  return v;
+}
+function selectedAdb(){ return normalizeAdbInput($('serial') ? $('serial').value : ''); }
 function initDisclaimer(accepted){
   $('disclaimerModalBody').innerHTML = DISCLAIMER_HTML;
   $('disclaimerHelpBody').innerHTML = DISCLAIMER_HTML;
@@ -1085,6 +1110,13 @@ function switchPage(page, btn){
   if(page === 'adb' && !adbLoaded) scanAdb();
   if(history.replaceState) history.replaceState(null, '', '#' + page);
   window.scrollTo({top:0, behavior:'smooth'});
+  if(logLines.length) rebuildLogDisplay();
+  if(page === 'logs' && logAutoScroll){
+    requestAnimationFrame(()=>{
+      const el = $('logFull');
+      if(el) el.scrollTop = el.scrollHeight;
+    });
+  }
 }
 function switchPageByName(page){ switchPage(page, null); }
 document.querySelectorAll('.nav-item,.rail-item').forEach(btn=>{
@@ -1107,7 +1139,7 @@ function settingsFromForm(){
     max_exchange_failures: $('max_exchange_failures').value,
     click_ms: $('click_ms').value,
     fast_mode: $('fastMode').checked,
-    serial: $('serial').value.trim(),
+    serial: selectedAdb(),
     mode: mode ? mode.value : 'live',
     color_groups: [
       $('colorGreen').checked ? 'green' : null,
@@ -1160,7 +1192,7 @@ function soulSettingsFromForm(){
     max_power: $('soulMaxPower').value,
     max_challenges: $('soulMaxChallenges').value,
     free_refreshes: $('soulFreeRefreshes').value,
-    serial: $('serial').value.trim()
+    serial: selectedAdb()
   }};
 }
 function fillWendingForm(wd){
@@ -1176,8 +1208,23 @@ function wendingSettingsFromForm(){
     max_buys: $('wendingMaxBuys').value,
     buy_attempts: !!$('wendingBuy').checked,
     claim_rewards: !!$('wendingClaim').checked,
-    serial: $('serial').value.trim()
+    serial: selectedAdb()
   }};
+}
+function fillDaixingForm(data){
+  data = data || {};
+  if($('daixingStamina')) $('daixingStamina').value = data.stamina_extra !== undefined ? data.stamina_extra : 480;
+  const source = data.source === 'chicken' ? 'chicken' : 'yuanbao';
+  const radio = document.querySelector('input[name="daixingSource"][value="'+source+'"]');
+  if(radio) radio.checked = true;
+}
+function fillHunpoForm(data){
+  data = data || {};
+  const colors = data.colors || ['orange','purple','blue'];
+  if($('hunpoColorOrange')) $('hunpoColorOrange').checked = colors.includes('orange');
+  if($('hunpoColorPurple')) $('hunpoColorPurple').checked = colors.includes('purple');
+  if($('hunpoColorBlue')) $('hunpoColorBlue').checked = colors.includes('blue');
+  if($('hunpoDrawBatches')) $('hunpoDrawBatches').value = data.draw_batches !== undefined ? data.draw_batches : 0;
 }
 function buildCombos(combinations){
   const box = $('combos'); box.innerHTML = '';
@@ -1263,12 +1310,16 @@ async function loadConfig(){
   fillForm(s);
   schedulerTasks = s.scheduler_tasks || [];
   applySchedulerMembers(s.scheduler_members || {});
+  if($('schedLoop')) $('schedLoop').checked = !!s.scheduler_loop;
+  if($('schedInterval')) $('schedInterval').value = s.scheduler_interval || 30;
   renderSchedulerBoard(schedulerTasks, {});
   loadBackups().catch(()=>{});
   refreshSchedulerStatus().catch(()=>{});
   fillSoulForm(s.soul || {});
   fillWendingForm(s.wending || {});
-  selectedSerial = $('serial').value.trim();
+  fillDaixingForm(s.daixing || {});
+  fillHunpoForm(s.hunpo || {});
+  selectedSerial = selectedAdb();
   if($('adbCurrent')) $('adbCurrent').value = selectedSerial;
   initDisclaimer(!!data.disclaimer_accepted);
   poll();
@@ -1311,9 +1362,8 @@ async function startSoul(){
     return;
   }
   try {
-    await api('/api/clear', {method:'POST'});
-    resetLog();
     await api('/api/soul/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(soulSettingsFromForm())});
+    resetLog();
     toast('魂道已启动');
     poll();
   } catch(e){ toast('启动失败：' + e.message, 5000); }
@@ -1325,9 +1375,8 @@ async function startWending(){
     return;
   }
   try {
-    await api('/api/clear', {method:'POST'});
-    resetLog();
     await api('/api/wending/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(wendingSettingsFromForm())});
+    resetLog();
     toast('问鼎已启动');
     poll();
   } catch(e){ toast('启动失败：' + e.message, 5000); }
@@ -1342,13 +1391,13 @@ async function startDaixing(){
   const source = document.querySelector('input[name="daixingSource"]:checked');
   const payload = {
     stamina_extra: parseInt($('daixingStamina').value || '0', 10),
-    source: source ? source.value : 'yuanbao'
+    source: source ? source.value : 'yuanbao',
+    serial: selectedAdb()
   };
   try {
-    await api('/api/clear', {method:'POST'});
-    resetLog();
     await api('/api/daixing/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
-    $('mDaixingStamina').textContent = payload.stamina_extra;
+    resetLog();
+    if($('mDaixingStamina')) $('mDaixingStamina').textContent = payload.stamina_extra;
     toast('代行司已启动');
     poll();
   } catch(e){ toast('启动失败：' + e.message, 5000); }
@@ -1411,7 +1460,7 @@ async function refreshSchedulerStatus(){
   const r = await api('/api/scheduler/status');
   schedulerStatus = {};
   (r.tasks || []).forEach(t => schedulerStatus[t.name] = t);
-  renderSchedulerBoard(schedulerTasks, {running: running, task: null, current_subtask: null});
+  renderSchedulerBoard(schedulerTasks, latestState);
 }
 
 function syncSchedulerTasksFromForm(){
@@ -1436,10 +1485,48 @@ async function saveSchedulerMembers(){
     {name:'month_card', enabled: $('schedMonth').checked},
     {name:'hunpo', enabled: $('schedHunpo').checked}
   ];
+  const payload = {
+    tasks: tasks,
+    loop: $('schedLoop').checked,
+    interval: parseInt($('schedInterval').value || '30', 10)
+  };
   try {
-    await api('/api/scheduler/members', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({tasks:tasks})});
-    toast('调度成员已保存');
+    await persistSchedulerInputs(tasks);
+    await api('/api/scheduler/members', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    toast('调度和模块设置已保存');
   } catch(e){ toast('保存失败：' + e.message, 5000); }
+}
+
+async function persistSchedulerInputs(tasks){
+  const active = name => (tasks || []).some(t => t.name === name && t.enabled);
+  if(active('treasure')){
+    const saved = await saveSettings(true);
+    if(!saved) throw new Error('禁地兑换设置保存失败');
+  } else {
+    await api('/api/serial/save', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({serial: selectedAdb()})
+    });
+  }
+  const payloads = [];
+  if(active('soul_road')) payloads.push(['/api/soul/save', soulSettingsFromForm()]);
+  if(active('wending')) payloads.push(['/api/wending/save', wendingSettingsFromForm()]);
+  if(active('daixing')) payloads.push(['/api/daixing/save', {
+      stamina_extra: parseInt($('daixingStamina').value || '0', 10),
+      source: (document.querySelector('input[name="daixingSource"]:checked') || {}).value || 'yuanbao',
+      serial: selectedAdb()
+    }]);
+  if(active('hunpo')) payloads.push(['/api/hunpo/save', {
+      colors: ['orange','purple','blue'].filter(c => {
+        const el = $('hunpoColor'+c.charAt(0).toUpperCase()+c.slice(1));
+        return el && el.checked;
+      }),
+      draw_batches: parseInt($('hunpoDrawBatches').value || '0', 10),
+      serial: selectedAdb()
+    }]);
+  for(const [url, payload] of payloads){
+    await api(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+  }
 }
 
 async function startScheduler(){
@@ -1468,9 +1555,9 @@ async function startScheduler(){
     interval: parseInt($('schedInterval').value || '30', 10)
   };
   try {
-    await api('/api/clear', {method:'POST'});
-    resetLog();
+    await persistSchedulerInputs(tasks);
     await api('/api/scheduler/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    resetLog();
     toast('统一调度已启动');
     poll();
   } catch(e){ toast('启动失败：' + e.message, 5000); }
@@ -1492,12 +1579,12 @@ async function startHunpo(){
   }
   const payload = {
     colors: colors,
-    draw_batches: parseInt($('hunpoDrawBatches').value || '0', 10)
+    draw_batches: parseInt($('hunpoDrawBatches').value || '0', 10),
+    serial: selectedAdb()
   };
   try {
-    await api('/api/clear', {method:'POST'});
-    resetLog();
     await api('/api/hunpo/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    resetLog();
     toast('魂魄兑换已启动');
     poll();
   } catch(e){ toast('启动失败：' + e.message, 5000); }
@@ -1510,9 +1597,9 @@ async function startMonthCard(){
     return;
   }
   try {
-    await api('/api/clear', {method:'POST'});
+    const payload = {serial: selectedAdb()};
+    await api('/api/month/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
     resetLog();
-    await api('/api/month/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
     toast('月卡领取已启动');
     poll();
   } catch(e){ toast('启动失败：' + e.message, 5000); }
@@ -1527,9 +1614,8 @@ async function startBot(){
   const s = settingsFromForm();
   if(s.mode === 'live' && !confirm('正式运行会真实点击游戏，确定开始吗？')) return;
   try {
-    await api('/api/clear', {method:'POST'});
-    resetLog();
     await api('/api/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(s)});
+    resetLog();
     toast('已启动');
     poll();
   } catch(e){ toast('启动失败：' + e.message, 5000); }
@@ -1636,6 +1722,7 @@ function renderAdb(){
   }
 }
 function useAdb(serial){
+  serial = normalizeAdbInput(serial);
   if(!serial) return;
   selectedSerial = serial;
   if($('serial')) $('serial').value = serial;
@@ -1645,9 +1732,10 @@ function useAdb(serial){
   saveSettings(true);
 }
 function applyManualAdb(){
-  const v = $('adbCurrent') ? $('adbCurrent').value.trim() : '';
+  const v = normalizeAdbInput($('adbCurrent') ? $('adbCurrent').value : '');
   if(!v){ toast('请输入 ADB 地址，例如 127.0.0.1:16384'); return; }
   if(!/^[A-Za-z0-9_.:-]+$/.test(v)){ toast('ADB 地址格式不对，例如 127.0.0.1:16384'); return; }
+  if($('adbCurrent')) $('adbCurrent').value = v;
   useAdb(v);
   toast('已应用 ADB：' + v);
 }
@@ -1740,7 +1828,7 @@ function resetLog(){
   if($('logCount')) $('logCount').textContent = '0';
 }
 function filteredLogLines(){
-  const el = $('logFilter');
+  const el = currentPage === 'logs' ? $('logFilterPage') : $('logFilter');
   const q = el ? el.value.trim().toLowerCase() : '';
   return q ? logLines.filter(line => String(line).toLowerCase().includes(q)) : logLines;
 }
@@ -1776,20 +1864,22 @@ function fmtElapsed(sec){
   return h+':'+m+':'+s;
 }
 function updateState(r){
+  latestState = r;
   running = !!r.running;
   const status = r.status || (running ? '运行中' : '空闲');
   const contribution = (r.contribution === null || r.contribution === undefined) ? '—' : r.contribution;
-  const taskName = r.task === 'soul' ? '魂道挑战' : (r.task === 'wending' ? '问鼎挑战' : (r.task === 'treasure' ? '禁地兑换' : '—'));
+  const taskNames = {
+    treasure: '禁地兑换', soul: '魂道挑战', wending: '问鼎挑战',
+    daixing: '代行司', month_card: '每日月卡', hunpo: '魂魄兑换', scheduler: '统一调度'
+  };
+  const taskName = taskNames[r.task] || '—';
   const elapsed = fmtElapsed(r.elapsed || 0);
 
   if($('status')) $('status').textContent = status;
   if($('heroStatus')) $('heroStatus').textContent = status;
   if($('dot')) $('dot').className = 'dot' + (running ? ' on' : (status.indexOf('异常') === 0 ? ' err' : ''));
-  if($('btnStart')) $('btnStart').disabled = running;
+  document.querySelectorAll('.task-start').forEach(b=>{ b.disabled = running; });
   if($('btnStop')) $('btnStop').disabled = !running;
-  if($('taskTreasureStart')) $('taskTreasureStart').disabled = running;
-  if($('taskSoulStart')) $('taskSoulStart').disabled = running;
-  if($('taskWendingStart')) $('taskWendingStart').disabled = running;
   for(const key of (r.disabled_combos || [])){
     const cb = document.querySelector('[data-combo-key="'+key+'"]');
     if(cb) cb.checked = false;
@@ -1836,10 +1926,15 @@ function updateState(r){
   }
   if($('progress')) $('progress').textContent = r.progress || '等待开始';
   if($('mSoulChallenges')){
-    $('mSoulChallenges').textContent = r.challenges || 0;
-    $('mSoulTask').textContent = r.task === 'soul' ? '魂道' : (r.task === 'treasure' ? '寻宝' : '—');
-    $('mSoulStatus').textContent = status;
-    $('soulProgress').textContent = r.progress || '等待开始';
+    const onSoul = r.task === 'soul';
+    $('mSoulChallenges').textContent = onSoul ? (r.challenges || 0) : 0;
+    $('mSoulTask').textContent = onSoul ? '魂道' : '—';
+    $('mSoulStatus').textContent = onSoul ? status : '空闲';
+    $('soulProgress').textContent = onSoul ? (r.progress || '等待开始') : '等待开始';
+  }
+  if($('daixingProgress')){
+    $('daixingProgress').textContent = r.task === 'daixing'
+      ? (r.progress || (running ? '运行中…' : '等待开始')) : '等待开始';
   }
   if($('heroCombo')){
     const combo = (r.combo && r.combo !== '—') ? r.combo.split(' top=')[0] : '';
@@ -1862,31 +1957,49 @@ function renderSchedulerBoard(tasks, state){
   const subtask = state ? (state.current_subtask || '') : '';
   const labels = {};
   (tasks || []).forEach(t => labels[t.name] = t.label || t.name);
+  const pageByTask = {
+    treasure: 'settings', soul_road: 'soul', wending: 'wending',
+    daixing: 'daixing', month_card: 'month', hunpo: 'exchange'
+  };
   const runningBox = $('schedRunning');
   const queueBox = $('schedQueue');
   const waitingBox = $('schedWaiting');
   if(runningBox){
     if(runningNow){
-      const name = subtask || (task === 'scheduler' ? '调度器运行中' : (labels[task] || task || '运行中'));
+      const name = labels[subtask] || subtask || (task === 'scheduler' ? '调度器运行中' : (labels[task] || task || '运行中'));
       runningBox.innerHTML = '<div class="sched-task sched-running"><strong>' + escapeHtml(name) + '</strong><span class="sched-badge on">运行中</span></div>';
     } else {
       runningBox.innerHTML = '<div class="sched-empty">空闲</div>';
     }
   }
+  // ALAS-style split: tasks whose cooldown elapsed are pending, tasks still
+  // cooling down are waiting.  The old code treated every enabled task as
+  // queued and used "waiting" for disabled tasks, which made the board
+  // misleading during a scheduler run.
+  const enabled = (tasks || []).filter(t => t.enabled);
+  const activeModule = (runningNow && task === 'scheduler') ? subtask : '';
+  const queued = [];
+  const waiting = [];
+  enabled.forEach(t => {
+    if(activeModule && t.name === activeModule) return;
+    const st = schedulerStatus[t.name] || {};
+    if((st.remaining || 0) > 0) waiting.push(t);
+    else queued.push(t);
+  });
+  queued.sort((a, b) => (b.priority || 0) - (a.priority || 0));
+  waiting.sort((a, b) => ((schedulerStatus[a.name] || {}).remaining || 0) - ((schedulerStatus[b.name] || {}).remaining || 0));
   if(queueBox){
-    const queued = (tasks || []).filter(t => t.enabled);
-    queueBox.innerHTML = queued.length ? queued.map(t => {
-      const st = schedulerStatus[t.name] || {};
-      const cd = st.remaining ? ('冷却 ' + Math.ceil(st.remaining / 60) + ' 分钟') : (t.cooldown ? ('间隔 ' + Math.round(t.cooldown / 60) + ' 分钟') : '');
+    queueBox.innerHTML = !enabled.length ? '<div class="sched-empty">未选择任务</div>' : (!queued.length ? '<div class="sched-empty">暂无到期任务</div>' : queued.map(t => {
       return '<div class="sched-task"><div class="sched-task-main"><strong>' + escapeHtml(t.label || t.name) +
-        '</strong><small>' + escapeHtml(cd || ('优先级 P' + (t.priority || 0))) + '</small></div>' +
-        '<button class="btn ghost mini sched-settings" onclick="switchPageByName(\'settings\')">设置</button></div>';
-    }).join('') : '<div class="sched-empty">未选择任务</div>';
+        '</strong><small>优先级 P' + escapeHtml(t.priority || 0) + '</small></div>' +
+        '<button class="btn ghost mini sched-settings" onclick="switchPageByName(\'' +
+        (pageByTask[t.name] || 'settings') + '\')">设置</button></div>';
+    }).join(''));
   }
   if(waitingBox){
-    const waiting = (tasks || []).filter(t => !t.enabled);
     waitingBox.innerHTML = waiting.length ? waiting.map(t =>
-      '<div class="sched-task"><strong>' + escapeHtml(t.label || t.name) + '</strong><span>已退出</span></div>'
+      '<div class="sched-task"><strong>' + escapeHtml(t.label || t.name) + '</strong><span>冷却 ' +
+      Math.max(1, Math.ceil(((schedulerStatus[t.name] || {}).remaining || 0) / 60)) + ' 分钟</span></div>'
     ).join('') : '<div class="sched-empty">—</div>';
   }
 }
@@ -1910,7 +2023,3 @@ loadConfig().then(()=>{
 </body>
 </html>
 """
-
-
-
-
