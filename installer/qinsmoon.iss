@@ -1,5 +1,5 @@
 #define MyAppName "秦时明月小助手"
-#define MyAppVersion "1.6.0"
+#define MyAppVersion "1.6.1"
 #define MyAppPublisher "piaoyirufeng"
 #define MyAppDir "{localappdata}\Programs\QinsmoonAssistant"
 #define ElectronDir "C:\Users\Public\QinsmoonAssistant\electron"
@@ -14,7 +14,7 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 LicenseFile=C:\Users\24222\Documents\deepseek-harness\default-workspace\qinsmoon_treasure_bot\免责协议.txt
 OutputDir=C:\Users\24222\Documents\deepseek-harness\default-workspace\qinsmoon_treasure_bot\dist
-OutputBaseFilename=秦时明月小助手_安装_v1.6.0
+OutputBaseFilename=秦时明月小助手_安装_v1.6.1
 SetupIconFile=C:\Users\24222\Documents\deepseek-harness\default-workspace\qinsmoon_treasure_bot\assets\favicon.ico
 UninstallDisplayIcon={app}\assets\favicon.ico
 Compression=lzma2/ultra64
@@ -32,10 +32,10 @@ DisableReadyPage=no
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "C:\Users\24222\Documents\deepseek-harness\default-workspace\qinsmoon_treasure_bot\dist\秦时明月小助手_v1.6.0\*"; DestDir: "{app}"; Excludes: "desktop_app\electron\*,logs\*,config.yaml,gui_settings.json,update_config.json,install.ps1,安装小助手.bat"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "C:\Users\24222\Documents\deepseek-harness\default-workspace\qinsmoon_treasure_bot\dist\秦时明月小助手_v1.6.0\desktop_app\electron\*"; DestDir: "{#ElectronDir}"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "C:\Users\24222\Documents\deepseek-harness\default-workspace\qinsmoon_treasure_bot\dist\秦时明月小助手_v1.6.0\config.yaml"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
-Source: "C:\Users\24222\Documents\deepseek-harness\default-workspace\qinsmoon_treasure_bot\dist\秦时明月小助手_v1.6.0\update_config.json"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "C:\Users\24222\Documents\deepseek-harness\default-workspace\qinsmoon_treasure_bot\dist\秦时明月小助手_v1.6.1\*"; DestDir: "{app}"; Excludes: "desktop_app\electron\*,logs\*,config.yaml,gui_settings.json,update_config.json,install.ps1,安装小助手.bat"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "C:\Users\24222\Documents\deepseek-harness\default-workspace\qinsmoon_treasure_bot\dist\秦时明月小助手_v1.6.1\desktop_app\electron\*"; DestDir: "{#ElectronDir}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "C:\Users\24222\Documents\deepseek-harness\default-workspace\qinsmoon_treasure_bot\dist\秦时明月小助手_v1.6.1\config.yaml"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
+Source: "C:\Users\24222\Documents\deepseek-harness\default-workspace\qinsmoon_treasure_bot\dist\秦时明月小助手_v1.6.1\update_config.json"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
 
 [Icons]
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\启动小助手.exe"; WorkingDir: "{app}"; IconFilename: "{app}\assets\favicon.ico"

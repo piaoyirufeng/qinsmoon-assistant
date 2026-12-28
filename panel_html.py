@@ -359,14 +359,19 @@ HTML = r"""<!doctype html>
     display:flex;flex-direction:column;align-items:center;gap:.35rem;
     padding:.75rem .125rem;background:#fff;border-right:1px solid var(--alas-line);
   }
-  .rail-item{
+  .rail-instances{display:flex;flex-direction:column;align-items:center;gap:.35rem;width:100%}
+  .rail-empty{width:3.2rem;text-align:center;font-size:.65rem;color:#9aa8b7;padding:.45rem 0}
+  .rail-spacer{flex:1;min-height:.25rem}
+  .rail-item,.rail-instance{
     width:3.2rem;height:3.9rem;border:0;border-left:3px solid transparent;background:transparent;
     color:var(--alas-text);font-size:.7rem;cursor:pointer;border-radius:0;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem;
   }
+  .rail-instance.offline{opacity:.45}
+  .rail-plus{width:2rem;height:2rem;display:flex;align-items:center;justify-content:center;border:1px solid #b8c3ce;color:#5d6f83;font-size:1.5rem;line-height:1}
   .rail-icon{width:2rem;height:2rem;object-fit:contain;display:block}
-  .rail-item:hover,.rail-item.active{color:var(--alas-accent);border-left-color:var(--alas-accent);background:#f4f3fb}
-  .rail-item span{line-height:1}
+  .rail-item:hover,.rail-item.active,.rail-instance:hover,.rail-instance.active{color:var(--alas-accent);border-left-color:var(--alas-accent);background:#f4f3fb}
+  .rail-item span,.rail-instance span{line-height:1}
   .sidebar{
     left:4.5rem!important;top:4rem!important;bottom:0!important;width:11.5rem!important;
     z-index:91!important;padding-top:.75rem!important;
@@ -476,15 +481,14 @@ HTML = r"""<!doctype html>
   </div>
 </header>
 <div class="app">
-  <aside class="alas-rail">
-    <button class="rail-item active" data-page="overview" data-title="运行总览" title="主页">
-      <img class="rail-icon" src="/gui/icon/home.svg" alt=""><span>主页</span>
+  <aside class="alas-rail" aria-label="模拟器实例">
+    <div id="railInstances" class="rail-instances"><div class="rail-empty">识别中…</div></div>
+    <button class="rail-item" onclick="refreshAdbInstances()" title="重新识别模拟器实例">
+      <span class="rail-plus">+</span><span>刷新</span>
     </button>
-    <button class="rail-item" data-page="settings" data-title="兑换设置" title="设置">
-      <img class="rail-icon" src="/gui/icon/run.svg" alt=""><span>兑换</span>
-    </button>
-    <button class="rail-item" data-page="logs" data-title="运行日志" title="管理">
-      <img class="rail-icon" src="/gui/icon/setting.svg" alt=""><span>管理</span>
+    <div class="rail-spacer"></div>
+    <button class="rail-item" data-page="adb" data-title="设备连接" title="设备连接">
+      <img class="rail-icon" src="/gui/icon/setting.svg" alt=""><span>设备</span>
     </button>
   </aside>
   <aside class="sidebar">
@@ -517,7 +521,7 @@ HTML = r"""<!doctype html>
       </details>
     </nav>
     <div class="side-bottom">
-      <div class="side-version">v1.6.0 · 本地小助手</div>
+      <div class="side-version">v1.6.1 · 本地小助手</div>
       <button class="side-update" onclick="checkUpdate()">检查更新</button>
       <button class="side-close" onclick="shutdownPanel()">关闭小助手</button>
     </div>
@@ -537,7 +541,7 @@ HTML = r"""<!doctype html>
                 <span class="scheduler-state" id="schedulerState">空闲</span>
                 <button class="btn ghost mini" onclick="openSchedulerSettings()">设置</button>
                 <button id="btnStart" class="btn primary mini task-start" onclick="startCurrentTask()">开始</button>
-                <button id="btnStop" class="btn danger mini" onclick="stopBot()" disabled>停止</button>
+                <button id="btnStop" class="btn danger mini task-stop" onclick="stopBot()" disabled>停止</button>
               </div>
             </div>
             <div class="panel-body">
@@ -677,7 +681,7 @@ HTML = r"""<!doctype html>
           </div>
           <div class="actions" style="margin-top:14px">
             <button class="btn primary task-start" onclick="startHunpo()">开始魂魄兑换</button>
-            <button class="btn danger" onclick="stopBot()">停止</button>
+            <button class="btn danger task-stop" onclick="stopBot()">停止</button>
           </div>
         </div>
       </section>
@@ -733,6 +737,7 @@ HTML = r"""<!doctype html>
           <div class="actions">
             <button class="btn ghost" onclick="saveSettings()">保存设置</button>
             <button class="btn primary task-start" onclick="startBot()">开始运行</button>
+            <button class="btn danger task-stop" onclick="stopBot()" disabled>停止</button>
           </div>
         </div>
 
@@ -819,7 +824,7 @@ HTML = r"""<!doctype html>
           </div>
           <div class="actions">
             <button class="btn primary task-start" onclick="startSoul()">开始魂道</button>
-            <button class="btn danger" onclick="stopBot()">停止</button>
+            <button class="btn danger task-stop" onclick="stopBot()">停止</button>
             <button class="btn ghost" onclick="switchPageByName('logs')">查看日志</button>
           </div>
           <div class="notice" style="margin-top:14px">
@@ -867,7 +872,7 @@ HTML = r"""<!doctype html>
           </div>
           <div class="actions">
             <button class="btn primary task-start" onclick="startWending()">开始问鼎</button>
-            <button class="btn danger" onclick="stopBot()">停止</button>
+            <button class="btn danger task-stop" onclick="stopBot()">停止</button>
             <button class="btn ghost" onclick="switchPageByName('logs')">查看日志</button>
           </div>
           <div class="notice" style="margin-top:14px">
@@ -893,7 +898,7 @@ HTML = r"""<!doctype html>
           </div>
           <div class="actions">
             <button class="btn primary task-start" onclick="startDaixing()">开始代行司</button>
-            <button class="btn danger" onclick="stopBot()">停止</button>
+            <button class="btn danger task-stop" onclick="stopBot()">停止</button>
             <button class="btn ghost" onclick="switchPageByName('logs')">查看日志</button>
           </div>
           <div class="notice" style="margin-top:14px">
@@ -911,7 +916,7 @@ HTML = r"""<!doctype html>
           </div>
           <div class="actions" style="margin-top:14px">
             <button class="btn primary task-start" onclick="startMonthCard()">领取月卡奖励</button>
-            <button class="btn danger" onclick="stopBot()">停止</button>
+            <button class="btn danger task-stop" onclick="stopBot()">停止</button>
             <button class="btn ghost" onclick="switchPageByName('logs')">查看日志</button>
           </div>
         </div>
@@ -1023,7 +1028,7 @@ HTML = r"""<!doctype html>
 <script>
 if(window.desktopWindow) document.body.classList.add('electron');
 let targets = [], anyBottom = {}, logLines = [], logOffset = 0, running = false, pollTimer = null, currentPage = 'overview';
-let logAutoScroll = true, adbInstances = [], adbLoaded = false, selectedSerial = '', schedulerTasks = [], schedulerStatus = {};
+let logAutoScroll = true, adbInstances = [], adbLoaded = false, adbScanning = false, selectedSerial = '', schedulerTasks = [], schedulerStatus = {};
 let disclaimerAccepted = false, wasRunning = false;
 let latestState = {};
 function enableNotifications(){
@@ -1119,7 +1124,7 @@ function switchPage(page, btn){
   }
 }
 function switchPageByName(page){ switchPage(page, null); }
-document.querySelectorAll('.nav-item,.rail-item').forEach(btn=>{
+document.querySelectorAll('.nav-item[data-page],.rail-item[data-page]').forEach(btn=>{
   btn.addEventListener('click', ()=>switchPage(btn.dataset.page, btn));
 });
 
@@ -1322,6 +1327,8 @@ async function loadConfig(){
   selectedSerial = selectedAdb();
   if($('adbCurrent')) $('adbCurrent').value = selectedSerial;
   initDisclaimer(!!data.disclaimer_accepted);
+  renderRailInstances();
+  if(!adbLoaded) scanAdb();
   poll();
 }
 async function saveSettings(silent){
@@ -1656,8 +1663,11 @@ async function openFailureFolder(){
   try { await api('/api/open_failures', {method:'POST'}); }
   catch(e){ toast('打开失败：' + e.message); }
 }
-async function scanAdb(){
+async function scanAdb(notify){
+  if(adbScanning) return false;
+  adbScanning = true;
   if($('adbScanHint')) $('adbScanHint').textContent = '正在扫描 MuMu 实例和 ADB 设备…';
+  let ok = false;
   try {
     const data = await api('/api/adb/scan');
     adbInstances = data.instances || [];
@@ -1668,6 +1678,7 @@ async function scanAdb(){
     }
     if($('adbCurrent')) $('adbCurrent').value = selectedSerial || '';
     renderAdb();
+    renderRailInstances();
     if($('adbScanHint')){
       const online = adbInstances.filter(x => x.online).length;
       let hint = '识别到 ' + adbInstances.length + ' 个实例，' + online + ' 个在线。' + (data.adb ? ' ADB: ' + data.adb : '');
@@ -1675,10 +1686,43 @@ async function scanAdb(){
       if(cur && !cur.online) hint += ' 当前地址未在线，请启动对应实例或选择其他地址。';
       $('adbScanHint').textContent = hint;
     }
+    if(notify) toast('已识别到 ' + adbInstances.length + ' 个实例');
+    ok = true;
   } catch(e) {
+    adbLoaded = true;
     if($('adbScanHint')) $('adbScanHint').textContent = '识别失败：' + e.message;
     toast('ADB 识别失败：' + e.message, 5000);
+  } finally {
+    adbScanning = false;
+    renderRailInstances();
   }
+  return ok;
+}
+function refreshAdbInstances(){ scanAdb(true); }
+function renderRailInstances(){
+  const box = $('railInstances');
+  if(!box) return;
+  box.innerHTML = '';
+  if(!adbLoaded){
+    box.innerHTML = '<div class="rail-empty">识别中…</div>';
+    return;
+  }
+  if(!adbInstances.length){
+    box.innerHTML = '<div class="rail-empty">无实例</div>';
+    return;
+  }
+  adbInstances.forEach((it, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'rail-instance' +
+      (it.serial && it.serial === selectedSerial ? ' active' : '') +
+      (!it.online ? ' offline' : '');
+    button.title = (it.name || 'ADB 设备') +
+      (it.serial ? ' · ' + it.serial : '') + (it.online ? '' : ' · 未在线');
+    button.innerHTML = '<img class="rail-icon" src="/gui/icon/run.svg" alt=""><span>实例' + (index + 1) + '</span>';
+    if(it.serial) button.onclick = () => useAdb(it.serial);
+    box.appendChild(button);
+  });
 }
 function renderAdb(){
   const box = $('adbList');
@@ -1728,6 +1772,7 @@ function useAdb(serial){
   if($('serial')) $('serial').value = serial;
   if($('adbCurrent')) $('adbCurrent').value = serial;
   renderAdb();
+  renderRailInstances();
   toast('已选择 ADB：' + serial + '（启动时生效）');
   saveSettings(true);
 }
@@ -1879,7 +1924,7 @@ function updateState(r){
   if($('heroStatus')) $('heroStatus').textContent = status;
   if($('dot')) $('dot').className = 'dot' + (running ? ' on' : (status.indexOf('异常') === 0 ? ' err' : ''));
   document.querySelectorAll('.task-start').forEach(b=>{ b.disabled = running; });
-  if($('btnStop')) $('btnStop').disabled = !running;
+  document.querySelectorAll('.task-stop').forEach(b=>{ b.disabled = !running; });
   for(const key of (r.disabled_combos || [])){
     const cb = document.querySelector('[data-combo-key="'+key+'"]');
     if(cb) cb.checked = false;

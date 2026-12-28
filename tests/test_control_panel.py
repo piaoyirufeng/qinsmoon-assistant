@@ -241,6 +241,15 @@ class ControlPanelTest(unittest.TestCase):
         self.assertFalse(modules[0].enabled)
         self.assertTrue(modules[1].enabled)
 
+    def test_ui_has_instance_rail_and_treasure_stop_button(self):
+        html = control_panel.HTML
+        self.assertIn('id="railInstances"', html)
+        self.assertIn('onclick="refreshAdbInstances()"', html)
+        self.assertNotIn("<span>alas</span>", html)
+        settings_page = html.split('id="page-settings"', 1)[1].split("</section>", 1)[0]
+        self.assertIn("停止", settings_page)
+        self.assertIn('class="btn danger task-stop" onclick="stopBot()"', settings_page)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -54,7 +54,7 @@ SETTINGS_PATH = ROOT / "gui_settings.json"
 BACKUP_DIR = ROOT / "backups"
 URL_PATH = ROOT / "logs" / "panel_url.txt"
 DEFAULT_PORT = 8767
-PANEL_VERSION = "1.6.0"
+PANEL_VERSION = "1.6.1"
 
 
 def load_yaml(path):
