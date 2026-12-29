@@ -146,7 +146,9 @@ class SoulRoadBot(object):
         # Power labels grow wider with large 万 values (e.g. 5377.7万) and
         # card positions can shift slightly between seasons.  Search a
         # horizontal halo; PowerReader drops the leading flame icon itself.
-        for pad in (0, 8, 24, 48, 64):
+        # Longer values such as 9064.2万 extend well beyond the nominal box;
+        # allowing 96/128 px still avoids dragging in the adjacent HUD.
+        for pad in (0, 8, 24, 48, 64, 96, 128):
             r = (max(0, x1 - pad), max(0, y1 - 6), x2 + pad, y2 + 6)
             try:
                 result = self.reader.read(screen, r)
@@ -277,7 +279,13 @@ class SoulRoadBot(object):
             if values is not None:
                 return screen, values
 
-            self.log("页面未就绪（%s，%d/%d），等待或关闭弹窗" % (context, attempt, self.recovery_attempts))
+            guard_score, _, _ = self._match(screen, self.guard)
+            if guard_score >= self.guard_threshold:
+                self.log("页面已识别，但战力读取失败（%s，%d/%d），等待重试"
+                         % (context, attempt, self.recovery_attempts))
+            else:
+                self.log("页面未就绪（%s，%d/%d），等待或关闭弹窗"
+                         % (context, attempt, self.recovery_attempts))
             # Do not use Android back here: it can leave the soul-road page
             # and return to the main city. Wait for the board instead.
             time.sleep(self.recovery_wait)

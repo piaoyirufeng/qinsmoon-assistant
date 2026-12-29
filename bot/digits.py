@@ -144,6 +144,45 @@ class PowerReader(object):
             return comps[max_gap_at:]
         return comps
 
+    @staticmethod
+    def _merge_overlapping_components(mask, comps):
+        """Merge disconnected strokes whose boxes overlap or contain each other.
+
+        Glow/anti-aliasing can split one glyph into several components (for
+        example the small top stroke of 万).  Treat them as one component
+        before unit detection and digit classification.
+        """
+        comps = list(comps)
+        changed = True
+        while changed:
+            changed = False
+            for i in range(len(comps)):
+                x1, y1, w1, h1, _, _ = comps[i]
+                for j in range(i + 1, len(comps)):
+                    x2, y2, w2, h2, _, _ = comps[j]
+                    contains = (
+                        x1 <= x2 and y1 <= y2
+                        and x1 + w1 >= x2 + w2 and y1 + h1 >= y2 + h2
+                    )
+                    contained = (
+                        x2 <= x1 and y2 <= y1
+                        and x2 + w2 >= x1 + w1 and y2 + h2 >= y1 + h1
+                    )
+                    if not (contains or contained):
+                        continue
+                    nx, ny = min(x1, x2), min(y1, y2)
+                    nr, nb = max(x1 + w1, x2 + w2), max(y1 + h1, y2 + h2)
+                    nmask = mask[ny:nb, nx:nr]
+                    comps[i] = (nx, ny, nr - nx, nb - ny,
+                                int((nmask > 0).sum()), nmask)
+                    comps.pop(j)
+                    changed = True
+                    break
+                if changed:
+                    break
+        comps.sort(key=lambda item: item[0])
+        return comps
+
     def _digits_from_component(self, comp):
         """Classify a digit; split touching bold-font digits when needed."""
         digit = self.digit_reader._classify(comp, min_margin=self.min_classify_margin)
@@ -180,6 +219,7 @@ class PowerReader(object):
             if area < 20 or h < 6 or w < 3:
                 continue
             comps.append((x, y, w, h, area, mask[y:y + h, x:x + w]))
+        comps = self._merge_overlapping_components(mask, comps)
         comps.sort(key=lambda item: item[0])
         if not comps:
             return None

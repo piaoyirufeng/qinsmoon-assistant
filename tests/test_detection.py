@@ -227,6 +227,31 @@ class DetectionTest(unittest.TestCase):
         self.assertIsNone(reader.digit_reader._classify(mask, min_margin=1.0))
         self.assertIsNotNone(reader.digit_reader._classify(mask, min_margin=0.0))
 
+    def test_soul_power_long_value_with_split_unit(self):
+        # target5 "9064.2万": 6 is ambiguous without its sample, 万 splits
+        # into two components, and the value needs a wider scan padding.
+        from soul_road import SoulRoadBot
+
+        class ReaderOnly(object):
+            reader = PowerReader()
+
+        img = self._image("soul_power_9064.png")
+        value = SoulRoadBot._read_power_value(
+            ReaderOnly(), img, (100, 6, 240, 81))
+        self.assertAlmostEqual(value, 90642000.0, places=0)
+
+    def test_soul_power_twenty_nine_with_zero(self):
+        # target5 "20.9亿": 0 must not be rejected as a near-tie with 8.
+        from soul_road import SoulRoadBot
+
+        class ReaderOnly(object):
+            reader = PowerReader()
+
+        img = self._image("soul_power_209.png")
+        value = SoulRoadBot._read_power_value(
+            ReaderOnly(), img, (64, 6, 204, 81))
+        self.assertAlmostEqual(value, 2090000000.0, places=0)
+
     def test_negative_page_guard(self):
         img = self._image("events3.png")
         ok, score = self.vm.has_page_guard(img)

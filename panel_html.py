@@ -492,7 +492,7 @@ HTML = r"""<!doctype html>
       </details>
     </nav>
     <div class="side-bottom">
-      <div class="side-version">v1.6.2 · 本地小助手</div>
+      <div class="side-version">v1.6.3 · 本地小助手</div>
       <button class="side-update" onclick="checkUpdate()">检查更新</button>
       <button class="side-close" onclick="shutdownPanel()">关闭小助手</button>
     </div>
