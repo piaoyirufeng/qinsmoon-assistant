@@ -126,21 +126,9 @@ HTML = r"""<!doctype html>
   .panel-head h2{font-size:16px;margin:2px 0 0;font-weight:700}
   .panel-eyebrow{font-size:9px;letter-spacing:1.5px;color:var(--muted);font-weight:700}
   .panel-body{padding:12px;overflow:auto;min-height:0}
-  .scheduler-state{font-size:11px;color:#5d6f83;background:#f3f6fa;border:1px solid var(--line);border-radius:999px;padding:5px 10px}
   .task-group-label{font-size:10px;letter-spacing:1.2px;color:var(--muted);font-weight:700;margin:4px 2px 8px}
   .task-item{border:1px solid var(--line);border-radius:10px;background:#fbfcfe;padding:12px;margin-bottom:10px}
-  .sched-board{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
-  .sched-col{background:#f7f9fc;border:1px solid var(--line);border-radius:9px;padding:9px 10px;min-height:56px}
-  .sched-col h3{font-size:10px;letter-spacing:1.2px;color:var(--muted);margin:0 0 7px;font-weight:800;text-transform:uppercase}
-  .sched-task{background:#fff;border:1px solid #e7edf5;border-radius:7px;padding:8px 10px;margin-bottom:6px;font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
-  .sched-task strong{font-size:12px;color:var(--text);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
-  .sched-task span{color:var(--muted);font-size:10px;white-space:nowrap;flex:none}
-  .sched-empty{font-size:11px;color:#9aa8b7;padding:7px 2px}
-  .sched-running{border-color:#b9d0f5;background:#f2f8ff}
-  .sched-badge{font-size:9px;border-radius:999px;padding:2px 6px;background:#eef3fa;color:#60738a;flex:none}
-  .sched-badge.on{background:#e8f7ef;color:#228765}
   .task-panel .form-grid{grid-template-columns:1fr}
-  @media(max-width:720px){.sched-board{display:flex}}
   .task-item.running{border-color:#b9d0f5;background:#f3f8ff;box-shadow:inset 3px 0 0 var(--blue)}
   .task-top{display:flex;align-items:center;gap:10px}
   .task-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex:none}
@@ -275,11 +263,9 @@ HTML = r"""<!doctype html>
     grid-template-columns:minmax(16rem,20rem) minmax(24rem,1fr)!important;
     gap:.625rem!important;height:calc(100vh - 5.25rem)!important;
   }
-  .sched-col,.task-item,.combo-card,.adb-item,.sched-task{
+  .task-item,.combo-card,.adb-item{
     border-radius:0!important;background:#fff!important;border-color:var(--alas-line)!important;
   }
-  .sched-col{background:#fff!important;padding:.6rem!important}
-  .sched-task{padding:.35rem .5rem!important}
   .log{
     background:#fff!important;color:#616161!important;border:1px solid var(--alas-line)!important;
     border-radius:0!important;font-family:Menlo,Consolas,"DejaVu Sans Mono","Courier New",monospace!important;
@@ -299,7 +285,7 @@ HTML = r"""<!doctype html>
   .combo-subgroup h4{background:#f4f3fb!important;border-radius:0!important;color:var(--alas-text)!important}
   .modal-card{border-radius:0!important;box-shadow:0 0 12px rgba(0,0,0,.25)!important}
   .modal-meta{color:var(--alas-muted)!important}
-  .scheduler-state,.task-badge,.sched-badge,.adb-badge{border-radius:0!important}
+  .task-badge,.adb-badge{border-radius:0!important}
   @media(max-width:1000px){
     .sidebar{width:15rem!important}.main{margin-left:15rem!important}
     .overview-grid{grid-template-columns:1fr!important;height:auto!important}
@@ -373,45 +359,11 @@ HTML = r"""<!doctype html>
     .main{margin-left:0!important}
   }
 
-  /* Overview: ALAS scheduler three-section column */
+  /* Overview: manual task panel */
   .overview-grid>.task-panel{align-self:start}
   .task-panel .panel-head{padding:.6rem .75rem!important;min-height:3rem}
   .task-panel .panel-head h2{font-size:1.25rem!important;margin:0!important}
-  .task-panel .panel-body{padding:.3125rem!important;overflow:hidden!important}
-  .task-panel .sched-board{
-    height:100%!important;display:flex!important;flex-direction:column!important;
-    gap:.3125rem!important;margin:0!important;
-  }
-  .task-panel .sched-col{
-    margin:0!important;padding:.625rem!important;min-height:0!important;
-    display:grid!important;grid-template-rows:auto auto 1fr!important;
-  }
-  .task-panel .sched-col:nth-child(1),
-  .task-panel .sched-col:nth-child(2),
-  .task-panel .sched-col:nth-child(3){flex:0 0 auto}
-  .task-panel .sched-col h3{
-    font-size:1.25rem!important;font-weight:500!important;letter-spacing:0!important;
-    text-transform:none!important;color:var(--alas-text)!important;margin:0 .625rem .35rem!important;
-  }
-  .task-panel .sched-col h3:after{
-    content:"";display:block;border-top:1px solid var(--alas-line);margin-top:.35rem;
-  }
-  .task-panel #schedRunning,
-  .task-panel #schedQueue,
-  .task-panel #schedWaiting{overflow:visible!important;min-height:0}
-  .task-panel .sched-task{
-    display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;
-    align-items:center!important;gap:.35rem!important;
-    font-size:.875rem!important;padding:.25rem .375rem!important;
-  }
-  .task-panel .sched-task-main{min-width:0;display:flex;flex-direction:column;gap:.1rem}
-  .task-panel .sched-task-main strong{font-size:.9rem!important;font-weight:500!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .task-panel .sched-task-main small{font-size:.72rem!important;color:var(--alas-muted)!important}
-  .task-panel .sched-settings{padding:.1rem .4rem!important;font-size:.7rem!important;min-width:auto!important}
-  .task-panel .sched-empty{font-size:.875rem!important;text-align:center;color:#a9a9a9!important;padding:.4rem!important}
-  .task-panel .task-group-label,
-  .task-panel .task-item,
-  .task-panel .info-rows{display:none!important}
+  .task-panel .panel-body{padding:.3125rem!important;overflow:auto!important}
   .log-panel .panel-head{padding:.6rem .75rem!important;min-height:3rem}
   .log-panel .panel-head h2{font-size:1.25rem!important;margin:0!important}
   .log-panel .log-tools .btn:not(#scrollBtn){display:none!important}
@@ -425,9 +377,6 @@ HTML = r"""<!doctype html>
   #page-wending>.hero,
   #page-daixing>.hero,
   #page-month>.hero{display:none!important}
-  #schedulerModal .task-item{display:block!important;padding:0!important;border:0!important}
-  #schedulerModal .task-group-label{display:none!important}
-  #schedulerModal .form-grid{grid-template-columns:1fr 1fr!important;gap:1rem!important}
   #page-exchange .metrics,
   #page-challenge .metrics,
   #page-soul .metrics,
@@ -469,6 +418,7 @@ HTML = r"""<!doctype html>
       <details class="menu-group" open>
         <summary>兑换</summary>
         <button class="nav-item" data-page="settings" data-title="禁地兑换">禁地兑换</button>
+        <button class="nav-item" data-page="recruit" data-title="魂魄招募">魂魄招募</button>
         <button class="nav-item" data-page="exchange" data-title="魂魄兑换">魂魄兑换</button>
       </details>
 
@@ -481,7 +431,8 @@ HTML = r"""<!doctype html>
       <details class="menu-group">
         <summary>每日奖励</summary>
         <button class="nav-item" data-page="daixing" data-title="代行司">代行司</button>
-        <button class="nav-item" data-page="month" data-title="每日月卡">每日月卡</button>
+        <button class="nav-item" data-page="month" data-title="材料月卡">材料月卡</button>
+        <button class="nav-item" data-page="month-super" data-title="超值月卡">超值月卡</button>
       </details>
 
       <details class="menu-group">
@@ -492,7 +443,7 @@ HTML = r"""<!doctype html>
       </details>
     </nav>
     <div class="side-bottom">
-      <div class="side-version">v1.6.3 · 本地小助手</div>
+      <div class="side-version">v1.6.4 · 本地小助手</div>
       <button class="side-update" onclick="checkUpdate()">检查更新</button>
       <button class="side-close" onclick="shutdownPanel()">关闭小助手</button>
     </div>
@@ -505,31 +456,15 @@ HTML = r"""<!doctype html>
           <div class="panel task-panel">
             <div class="panel-head">
               <div>
-                <div class="panel-eyebrow">SCHEDULER</div>
-                <h2>调度器</h2>
+                <div class="panel-eyebrow">MANUAL TASKS</div>
+                <h2>手动任务</h2>
               </div>
               <div style="display:flex;gap:8px;align-items:center">
-                <span class="scheduler-state" id="schedulerState">空闲</span>
-                <button class="btn ghost mini" onclick="openSchedulerSettings()">设置</button>
-                <button id="btnStart" class="btn primary mini task-start" onclick="startCurrentTask()">开始</button>
                 <button id="btnStop" class="btn danger mini task-stop" onclick="stopBot()" disabled>停止</button>
               </div>
             </div>
             <div class="panel-body">
-              <div class="sched-board">
-                <div class="sched-col">
-                  <h3>运行中</h3>
-                  <div id="schedRunning"><div class="sched-empty">空闲</div></div>
-                </div>
-                <div class="sched-col">
-                  <h3>队列中</h3>
-                  <div id="schedQueue"><div class="sched-empty">未选择任务</div></div>
-                </div>
-                <div class="sched-col">
-                  <h3>等待中</h3>
-                  <div id="schedWaiting"><div class="sched-empty">—</div></div>
-                </div>
-              </div>
+              <div class="notice">本工具不会自动导航。请先在游戏中手动进入对应页面，再从左侧选择模块并点击开始。</div>
 
               <div class="task-group-label">任务</div>
 
@@ -549,29 +484,10 @@ HTML = r"""<!doctype html>
                 </div>
               </div>
 
-              <div class="task-group-label" style="margin-top:18px">统一调度设置</div>
-              <div class="task-item" id="taskSchedulerSettings">
-                <div class="form-grid">
-                  <div class="field">
-                    <label>加入调度（勾选后保存）</label>
-                    <label class="check-line"><input id="schedTreasure" type="checkbox" checked> 禁地兑换</label>
-                    <label class="check-line"><input id="schedSoul" type="checkbox" checked> 魂道挑战</label>
-                    <label class="check-line"><input id="schedWending" type="checkbox" checked> 问鼎挑战</label>
-                    <label class="check-line"><input id="schedDaixing" type="checkbox" checked> 代行司</label>
-                    <label class="check-line"><input id="schedMonth" type="checkbox" checked> 每日月卡</label>
-                    <label class="check-line"><input id="schedHunpo" type="checkbox" checked> 魂魄兑换</label>
-                  </div>
-                  <div class="field">
-                    <label>调度循环</label>
-                    <label class="check-line"><input id="schedLoop" type="checkbox"> 持续循环</label>
-                    <label class="check-line"><input id="notifyDone" type="checkbox" onchange="enableNotifications()"> 完成后桌面通知</label>
-                    <label>循环间隔（秒）</label>
-                    <input id="schedInterval" type="number" min="5" step="5" value="30">
-                  </div>
-                </div>
-              </div>
-
               <div class="task-group-label" style="margin-top:18px">运行信息</div>
+              <div class="field" style="margin-bottom:10px">
+                <label class="check-line"><input id="notifyDone" type="checkbox" onchange="enableNotifications()"> 完成后桌面通知</label>
+              </div>
               <div class="info-rows">
                 <div class="info-row"><span>运行状态</span><strong id="overviewStatus">空闲</strong></div>
                 <div class="info-row"><span>当前任务</span><strong id="overviewTask">—</strong></div>
@@ -631,11 +547,32 @@ HTML = r"""<!doctype html>
         </div>
       </section>
 
+      <section id="page-recruit" class="page">
+        <div class="card">
+          <div class="card-head"><h2>魂魄招募</h2><span class="muted">需手动停在“招募弟子”页面</span></div>
+          <div class="notice">
+            本操作不会自动进入、返回或切换到兑换页。请先在游戏中手动打开“招募弟子”页面，再点击开始；只执行十次万众瞩目，并把十连次数按设置跑完。
+          </div>
+          <div class="form-grid" style="margin-top:14px">
+            <div class="field">
+              <label for="hunpoRecruitBatches">十次万众瞩目抽数</label>
+              <input id="hunpoRecruitBatches" type="number" min="1" step="1" value="1">
+              <div class="hint">至少 1 次；招募结果弹窗会在本页内关闭，不会进入兑换页</div>
+            </div>
+          </div>
+          <div class="actions" style="margin-top:14px">
+            <button class="btn primary task-start" onclick="startHunpoRecruit()">开始魂魄招募</button>
+            <button class="btn danger task-stop" onclick="stopBot()">停止</button>
+            <button class="btn ghost" onclick="switchPageByName('logs')">查看日志</button>
+          </div>
+        </div>
+      </section>
+
       <section id="page-exchange" class="page">
         <div class="card">
-          <div class="card-head"><h2>魂魄兑换</h2><span class="muted">灵元兑换</span></div>
+          <div class="card-head"><h2>魂魄兑换</h2><span class="muted">需手动停在“魂魄兑换”页面</span></div>
           <div class="notice">
-            不再按具体魂魄名和次数兑换；勾选需要兑换的魂魄颜色，使用当前灵元兑换并刷新。灵元不足时停止，不强制十连。
+            本操作不会自动招募或切换页面。请先在游戏中手动打开“魂魄兑换”页面，再点击开始；按颜色使用当前灵元兑换并刷新，灵元不足时停止。需要十连请到“魂魄招募”操作。
           </div>
           <div class="form-grid" style="margin-top:14px">
             <div class="field">
@@ -644,14 +581,9 @@ HTML = r"""<!doctype html>
               <label class="check-line"><input id="hunpoColorPurple" type="checkbox" checked> 紫色魂魄</label>
               <label class="check-line"><input id="hunpoColorBlue" type="checkbox" checked> 蓝色魂魄</label>
             </div>
-            <div class="field">
-              <label for="hunpoDrawBatches">十次万众瞩目抽数（可选）</label>
-              <input id="hunpoDrawBatches" type="number" min="0" step="1" value="0">
-              <div class="hint">0 = 不抽，直接用现有灵元；大于 0 才在兑换前按该次数十连</div>
-            </div>
           </div>
           <div class="actions" style="margin-top:14px">
-            <button class="btn primary task-start" onclick="startHunpo()">开始魂魄兑换</button>
+            <button class="btn primary task-start" onclick="startHunpoExchange()">开始魂魄兑换</button>
             <button class="btn danger task-stop" onclick="stopBot()">停止</button>
           </div>
         </div>
@@ -660,7 +592,8 @@ HTML = r"""<!doctype html>
       <section id="page-settings" class="page">
         <div class="card">
           <div class="card-head"><h2>禁地兑换参数</h2><span class="muted">参数会通过命令行传给运行脚本</span></div>
-          <div class="form-grid">
+          <div class="notice">运行前请先在游戏中手动进入“禁地寻宝”或当前季节集市的活动页面，再点击开始；本工具不会自动导航、滑动活动标签或切换页面。</div>
+          <div class="form-grid" style="margin-top:14px">
             <div class="field"><label>兑换次数</label><input id="max_exchanges" type="number" min="0" step="1"><div class="hint">0 = 不限次数</div></div>
             <div class="field"><label>刷新次数</label><input id="max_refreshes" type="number" min="0" step="1"><div class="hint">0 = 不限次数</div></div>
             <div class="field"><label>最长运行（分钟）</label><input id="max_runtime_minutes" type="number" min="0" step="1"><div class="hint">0 = 不限时间</div></div>
@@ -729,7 +662,7 @@ HTML = r"""<!doctype html>
           <div>
             <div class="hero-label">DAILY CHALLENGE</div>
             <div class="hero-status">每日挑战</div>
-            <div class="hero-sub">魂道与问鼎的自动挑战集中在这里，每个模块可单独运行，也可加入统一调度。</div>
+            <div class="hero-sub">本版本不自动导航：请先手动进入魂道或问鼎页面，再单独运行对应模块。</div>
           </div>
           <div class="hero-side">
             <div class="hero-progress-label">模块数量</div>
@@ -738,7 +671,7 @@ HTML = r"""<!doctype html>
         </div>
         <div class="card">
           <div class="card-head"><h2>魂道挑战</h2><span class="muted">自动选择最低战力</span></div>
-          <div class="notice">自动读取五个目标战力，优先挑战最低目标，结算后继续；挑战次数用完或没有结算时安全停止。</div>
+          <div class="notice">需手动停在魂道页面（5 个对手）；页面不符会直接拒绝且不点击。本页只执行挑战循环，不自动进入或返回主城。</div>
           <div class="actions" style="margin-top:14px">
             <button class="btn primary task-start" onclick="startSoul()">开始魂道</button>
             <button class="btn ghost" onclick="switchPageByName('soul')">魂道设置</button>
@@ -746,7 +679,7 @@ HTML = r"""<!doctype html>
         </div>
         <div class="card">
           <div class="card-head"><h2>问鼎挑战</h2><span class="muted">挑战 / 购买次数 / 领奖</span></div>
-          <div class="notice">按问鼎设置自动挑战、购买次数并领取奖励；停在上一次挑战页面时先确认页面状态。</div>
+          <div class="notice">需手动停在问鼎页面（主城 → 擂台 → 论剑 → 问鼎）；页面不符会直接拒绝且不点击。本页不自动导航。</div>
           <div class="actions" style="margin-top:14px">
             <button class="btn primary task-start" onclick="startWending()">开始问鼎</button>
             <button class="btn ghost" onclick="switchPageByName('wending')">问鼎设置</button>
@@ -759,7 +692,7 @@ HTML = r"""<!doctype html>
           <div>
             <div class="hero-label">SOUL ROAD</div>
             <div class="hero-status">魂道自动挑战</div>
-            <div class="hero-sub">自动读取 5 个目标的战力，选择最低的挑战；结算后自动返回并继续。</div>
+            <div class="hero-sub">需先在游戏中手动进入魂道页面（5 个对手）；页面不符时直接拒绝运行，不会自动导航。</div>
           </div>
           <div class="hero-side">
             <div class="hero-progress-label">挑战进度</div>
@@ -799,7 +732,7 @@ HTML = r"""<!doctype html>
             <button class="btn ghost" onclick="switchPageByName('logs')">查看日志</button>
           </div>
           <div class="notice" style="margin-top:14px">
-            魂道和禁地兑换不能同时运行；启动魂道前请先停止禁地兑换。每次挑战后会点“返回”，自动换 5 个新对手继续。
+            同一时间只能运行一个模块；启动前请先停止其他任务。本工具不会自动进入、返回或切换页面，只执行当前魂道页面内的挑战循环。
           </div>
         </div>
       </section>
@@ -809,7 +742,7 @@ HTML = r"""<!doctype html>
           <div>
             <div class="hero-label">WENDING</div>
             <div class="hero-status">问鼎自动挑战</div>
-            <div class="hero-sub">自动开始挑战、跳过战斗、购买次数、领取奖励；挑战中优先完成当前对手。</div>
+            <div class="hero-sub">需先手动停在问鼎挑战页面（主城 → 擂台 → 论剑 → 问鼎）；本工具不会自动导航。</div>
           </div>
           <div class="hero-side">
             <div class="hero-progress-label">挑战进度</div>
@@ -847,14 +780,15 @@ HTML = r"""<!doctype html>
             <button class="btn ghost" onclick="switchPageByName('logs')">查看日志</button>
           </div>
           <div class="notice" style="margin-top:14px">
-            默认开始挑战后自动跳过战斗；达到目标挑战次数后统一领取奖励。购买次数会消耗游戏资源，请先确认。
+            页面不符时直接拒绝且不点击。本工具只在当前问鼎页面内执行挑战、购买与领奖，不自动进入或返回主城。购买次数会消耗游戏资源，请先确认。
           </div>
         </div>
       </section>
 
       <section id="page-daixing" class="page">
         <div class="card">
-          <div class="card-head"><h2>代行司</h2><span class="muted">入口：主城/室内 → 更多 → 代行司</span></div>
+          <div class="card-head"><h2>代行司</h2><span class="muted">需手动停在“代行司”页面</span></div>
+          <div class="notice">启动前请先在游戏中手动进入 主城/室内 → 更多 → 代行司 页面；本工具不会自动导航，页面不符会直接拒绝且不点击。</div>
           <div class="form-grid">
             <div class="field">
               <label for="daixingStamina">额外补充体力</label>
@@ -873,7 +807,7 @@ HTML = r"""<!doctype html>
             <button class="btn ghost" onclick="switchPageByName('logs')">查看日志</button>
           </div>
           <div class="notice" style="margin-top:14px">
-            自动执行：更多 → 代行司 → 开启普通关卡 → 只扫高级关卡 → 选择元宝 → 补充体力 → 开始执行 → 等待结束领奖。若出现代行过程卡住，会尝试点击弹窗右上角 × 后重跑。
+            进入代行司页面后执行：开启普通关卡 → 只扫高级关卡 → 选择体力来源 → 补充体力 → 开始执行 → 等待结束领奖。若出现代行过程卡住，会尝试点击弹窗右上角 × 后重跑；不会自动导航到其他页面。
           </div>
           <div class="muted" style="margin-top:10px">状态：<span id="daixingProgress">等待开始</span></div>
         </div>
@@ -881,12 +815,26 @@ HTML = r"""<!doctype html>
 
       <section id="page-month" class="page">
         <div class="card">
-          <div class="card-head"><h2>每日月卡</h2><span class="muted">材料月卡 / 超值月卡</span></div>
+          <div class="card-head"><h2>材料月卡</h2><span class="muted">需手动停在“材料月卡”页面</span></div>
           <div class="notice">
-            自动进入“活动 → 材料月卡 / 超值月卡”，点击蓝色领取按钮并确认奖励弹窗。已领取的月卡会自动跳过。
+            本操作不会自动打开活动、滑动标签或切换页面。请先在游戏中手动进入“活动 → 材料月卡”页面，再点击开始；点击领取按钮并确认奖励弹窗，已领取的会自动跳过。
           </div>
           <div class="actions" style="margin-top:14px">
-            <button class="btn primary task-start" onclick="startMonthCard()">领取月卡奖励</button>
+            <button class="btn primary task-start" onclick="startMonthMaterial()">领取材料月卡</button>
+            <button class="btn danger task-stop" onclick="stopBot()">停止</button>
+            <button class="btn ghost" onclick="switchPageByName('logs')">查看日志</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-month-super" class="page">
+        <div class="card">
+          <div class="card-head"><h2>超值月卡</h2><span class="muted">需手动停在“超值月卡”页面</span></div>
+          <div class="notice">
+            本操作不会自动打开活动、滑动标签或切换页面。请先在游戏中手动进入“活动 → 超值月卡”页面，再点击开始；点击领取按钮并确认奖励弹窗，已领取的会自动跳过。
+          </div>
+          <div class="actions" style="margin-top:14px">
+            <button class="btn primary task-start" onclick="startMonthSuper()">领取超值月卡</button>
             <button class="btn danger task-stop" onclick="stopBot()">停止</button>
             <button class="btn ghost" onclick="switchPageByName('logs')">查看日志</button>
           </div>
@@ -913,11 +861,11 @@ HTML = r"""<!doctype html>
         <div class="card">
           <div class="card-head"><h2>使用步骤</h2></div>
           <ol class="help-list">
-            <li>打开 MuMu，进入游戏，手动停在“禁地寻宝”页面：主城 → 活动 → 顶部图标栏慢慢向左滑 → 点禁地寻宝。</li>
-            <li>回到本控制台，先在“禁地兑换”里选择组合和参数。</li>
-            <li>第一次建议选“试运行”，点“开始运行”，看日志和识别框是否正确。</li>
-            <li>确认无误后选“正式运行”，点“开始运行”。</li>
-            <li>正式运行会真实点击；停止时点调度器标题栏的“停止”，或在侧边栏“关闭小助手”。</li>
+            <li><b>本版本不会自动导航或切换游戏页面</b>：每个模块都必须先在游戏里手动进入对应页面，再在控制台点击该模块的开始按钮。</li>
+            <li>打开 MuMu 进入游戏：禁地兑换停在“禁地寻宝”或当前季节集市页面；魂魄招募停在“招募弟子”页面；魂魄兑换停在“魂魄兑换”页面；魂道、问鼎、代行司、材料月卡、超值月卡分别停在对应页面。</li>
+            <li>回到本控制台，在对应模块页面选择参数。页面不匹配时任务会直接报错退出，且不会点击游戏。</li>
+            <li>禁地兑换第一次建议选“试运行”，点“开始运行”，先看日志和识别结果是否正确；其他模块建议先用小额度验证。</li>
+            <li>正式运行会真实点击；停止时点对应模块页面的“停止”，或在侧边栏“关闭小助手”。</li>
           </ol>
         </div>
         <div class="card">
@@ -958,17 +906,6 @@ HTML = r"""<!doctype html>
     </div>
   </div>
 </div>
-<div class="modal" id="schedulerModal">
-  <div class="modal-card" style="max-width:720px">
-    <h2>调度设置</h2>
-    <div class="modal-meta">勾选要加入统一调度的模块；设置会写入配置。</div>
-    <div id="schedulerSettingsHost"></div>
-    <div class="modal-actions">
-      <button class="btn ghost" onclick="closeSchedulerSettings()">关闭</button>
-      <button class="btn primary" onclick="saveSchedulerMembers().then(closeSchedulerSettings)">保存设置</button>
-    </div>
-  </div>
-</div>
 <div class="modal" id="failureModal">
   <div class="modal-card" style="max-width:900px">
     <h2>失败现场</h2>
@@ -999,9 +936,8 @@ HTML = r"""<!doctype html>
 <script>
 if(window.desktopWindow) document.body.classList.add('electron');
 let targets = [], anyBottom = {}, logLines = [], logOffset = 0, running = false, pollTimer = null, currentPage = 'overview';
-let logAutoScroll = true, adbInstances = [], adbLoaded = false, adbScanning = false, selectedSerial = '', schedulerTasks = [], schedulerStatus = {};
+let logAutoScroll = true, adbInstances = [], adbLoaded = false, adbScanning = false, selectedSerial = '';
 let disclaimerAccepted = false, wasRunning = false;
-let latestState = {};
 function enableNotifications(){
   if(!('Notification' in window)) { toast('当前环境不支持桌面通知'); return; }
   if(Notification.permission === 'default') Notification.requestPermission();
@@ -1082,7 +1018,6 @@ function switchPage(page, btn){
   const title = item ? (item.getAttribute('data-title') || '总览') : '总览';
   $('pageTitle').textContent = title;
   $('crumbPage').textContent = title;
-  $('btnStart').textContent = '开始';
   if(page === 'adb' && !adbLoaded) scanAdb();
   if(history.replaceState) history.replaceState(null, '', '#' + page);
   window.scrollTo({top:0, behavior:'smooth'});
@@ -1200,7 +1135,10 @@ function fillHunpoForm(data){
   if($('hunpoColorOrange')) $('hunpoColorOrange').checked = colors.includes('orange');
   if($('hunpoColorPurple')) $('hunpoColorPurple').checked = colors.includes('purple');
   if($('hunpoColorBlue')) $('hunpoColorBlue').checked = colors.includes('blue');
-  if($('hunpoDrawBatches')) $('hunpoDrawBatches').value = data.draw_batches !== undefined ? data.draw_batches : 0;
+  if($('hunpoRecruitBatches')){
+    const batches = parseInt(data.draw_batches !== undefined ? data.draw_batches : 1, 10);
+    $('hunpoRecruitBatches').value = (!isNaN(batches) && batches >= 1) ? batches : 1;
+  }
 }
 function buildCombos(combinations){
   const box = $('combos'); box.innerHTML = '';
@@ -1284,13 +1222,7 @@ async function loadConfig(){
   const s = data.settings || {};
   buildCombos(data.combinations || s.combinations || []);
   fillForm(s);
-  schedulerTasks = s.scheduler_tasks || [];
-  applySchedulerMembers(s.scheduler_members || {});
-  if($('schedLoop')) $('schedLoop').checked = !!s.scheduler_loop;
-  if($('schedInterval')) $('schedInterval').value = s.scheduler_interval || 30;
-  renderSchedulerBoard(schedulerTasks, {});
   loadBackups().catch(()=>{});
-  refreshSchedulerStatus().catch(()=>{});
   fillSoulForm(s.soul || {});
   fillWendingForm(s.wending || {});
   fillDaixingForm(s.daixing || {});
@@ -1310,25 +1242,17 @@ async function saveSettings(silent){
     return false;
   }
 }
-function openSchedulerSettings(){
-  const host = $('schedulerSettingsHost');
-  const src = $('taskSchedulerSettings');
-  if(host && src){
-    host.appendChild(src);
-    src.style.display = 'block';
-  }
-  $('schedulerModal').classList.add('show');
-}
-function closeSchedulerSettings(){ $('schedulerModal').classList.remove('show'); }
-
 function startCurrentTask(){
-  if(currentPage === 'overview') return startScheduler();
+  if(currentPage === 'overview'){ toast('请从左侧选择任务，并先在游戏中手动进入对应页面'); return; }
   if(currentPage === 'adb') return scanAdb();
   if(currentPage === 'soul') return startSoul();
   if(currentPage === 'wending') return startWending();
   if(currentPage === 'challenge'){ toast('请在下方选择“开始魂道”或“开始问鼎”'); return; }
   if(currentPage === 'daixing') return startDaixing();
-  if(currentPage === 'month') return startMonthCard();
+  if(currentPage === 'month') return startMonthMaterial();
+  if(currentPage === 'month-super') return startMonthSuper();
+  if(currentPage === 'recruit') return startHunpoRecruit();
+  if(currentPage === 'exchange') return startHunpoExchange();
   return startBot();
 }
 async function startSoul(){
@@ -1378,22 +1302,6 @@ async function startDaixing(){
     poll();
   } catch(e){ toast('启动失败：' + e.message, 5000); }
 }
-function applySchedulerMembers(members){
-  const map = {
-    schedTreasure: 'treasure',
-    schedSoul: 'soul_road',
-    schedWending: 'wending',
-    schedDaixing: 'daixing',
-    schedMonth: 'month_card',
-    schedHunpo: 'hunpo'
-  };
-  Object.keys(map).forEach(id => {
-    if($(id) && Object.prototype.hasOwnProperty.call(members, map[id])){
-      $(id).checked = !!members[map[id]];
-    }
-  });
-}
-
 async function testDevice(){
   const box = $('deviceTestResult');
   if(box) box.textContent = '正在自检…';
@@ -1432,154 +1340,74 @@ async function restoreBackup(){
   } catch(e){ toast('恢复失败：' + e.message, 5000); }
 }
 
-async function refreshSchedulerStatus(){
-  const r = await api('/api/scheduler/status');
-  schedulerStatus = {};
-  (r.tasks || []).forEach(t => schedulerStatus[t.name] = t);
-  renderSchedulerBoard(schedulerTasks, latestState);
-}
-
-function syncSchedulerTasksFromForm(){
-  const map = {
-    treasure: 'schedTreasure', soul_road: 'schedSoul', wending: 'schedWending',
-    daixing: 'schedDaixing', month_card: 'schedMonth', hunpo: 'schedHunpo'
-  };
-  (schedulerTasks || []).forEach(t => {
-    const el = $(map[t.name]);
-    if(el) t.enabled = el.checked;
-  });
-  renderSchedulerBoard(schedulerTasks, {running: running, task: null, current_subtask: null});
-}
-
-async function saveSchedulerMembers(){
-  syncSchedulerTasksFromForm();
-  const tasks = [
-    {name:'treasure', enabled: $('schedTreasure').checked},
-    {name:'soul_road', enabled: $('schedSoul').checked},
-    {name:'wending', enabled: $('schedWending').checked},
-    {name:'daixing', enabled: $('schedDaixing').checked},
-    {name:'month_card', enabled: $('schedMonth').checked},
-    {name:'hunpo', enabled: $('schedHunpo').checked}
-  ];
-  const payload = {
-    tasks: tasks,
-    loop: $('schedLoop').checked,
-    interval: parseInt($('schedInterval').value || '30', 10)
-  };
-  try {
-    await persistSchedulerInputs(tasks);
-    await api('/api/scheduler/members', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
-    toast('调度和模块设置已保存');
-  } catch(e){ toast('保存失败：' + e.message, 5000); }
-}
-
-async function persistSchedulerInputs(tasks){
-  const active = name => (tasks || []).some(t => t.name === name && t.enabled);
-  if(active('treasure')){
-    const saved = await saveSettings(true);
-    if(!saved) throw new Error('禁地兑换设置保存失败');
-  } else {
-    await api('/api/serial/save', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({serial: selectedAdb()})
-    });
-  }
-  const payloads = [];
-  if(active('soul_road')) payloads.push(['/api/soul/save', soulSettingsFromForm()]);
-  if(active('wending')) payloads.push(['/api/wending/save', wendingSettingsFromForm()]);
-  if(active('daixing')) payloads.push(['/api/daixing/save', {
-      stamina_extra: parseInt($('daixingStamina').value || '0', 10),
-      source: (document.querySelector('input[name="daixingSource"]:checked') || {}).value || 'yuanbao',
-      serial: selectedAdb()
-    }]);
-  if(active('hunpo')) payloads.push(['/api/hunpo/save', {
-      colors: ['orange','purple','blue'].filter(c => {
-        const el = $('hunpoColor'+c.charAt(0).toUpperCase()+c.slice(1));
-        return el && el.checked;
-      }),
-      draw_batches: parseInt($('hunpoDrawBatches').value || '0', 10),
-      serial: selectedAdb()
-    }]);
-  for(const [url, payload] of payloads){
-    await api(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
-  }
-}
-
-async function startScheduler(){
-  syncSchedulerTasksFromForm();
-  if(!disclaimerAccepted){
-    $('disclaimerModal').classList.add('show');
-    toast('请先阅读并同意免责声明');
-    return;
-  }
-  const tasks = [
-    {name:'treasure', enabled: $('schedTreasure').checked},
-    {name:'soul_road', enabled: $('schedSoul').checked},
-    {name:'wending', enabled: $('schedWending').checked},
-    {name:'daixing', enabled: $('schedDaixing').checked},
-    {name:'month_card', enabled: $('schedMonth').checked},
-    {name:'hunpo', enabled: $('schedHunpo').checked}
-  ];
-  if(!tasks.some(t=>t.enabled)){
-    toast('请至少选择一个调度模块');
-    return;
-  }
-  if(!confirm('统一调度会按优先级依次执行所选模块，确定开始吗？')) return;
-  const payload = {
-    tasks: tasks,
-    loop: $('schedLoop').checked,
-    interval: parseInt($('schedInterval').value || '30', 10)
-  };
-  try {
-    await persistSchedulerInputs(tasks);
-    await api('/api/scheduler/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
-    resetLog();
-    toast('统一调度已启动');
-    poll();
-  } catch(e){ toast('启动失败：' + e.message, 5000); }
-}
-
-async function startHunpo(){
-  if(!disclaimerAccepted){
-    $('disclaimerModal').classList.add('show');
-    toast('请先阅读并同意免责声明');
-    return;
-  }
+function hunpoColorsFromForm(){
   const colors = [];
   if($('hunpoColorOrange').checked) colors.push('orange');
   if($('hunpoColorPurple').checked) colors.push('purple');
   if($('hunpoColorBlue').checked) colors.push('blue');
-  if(!colors.length){
-    toast('请至少勾选一种魂魄颜色');
-    return;
-  }
-  const payload = {
-    colors: colors,
-    draw_batches: parseInt($('hunpoDrawBatches').value || '0', 10),
+  return colors;
+}
+function hunpoPayload(mode){
+  return {
+    mode: mode,
+    colors: hunpoColorsFromForm(),
+    draw_batches: parseInt($('hunpoRecruitBatches').value || '0', 10),
     serial: selectedAdb()
   };
+}
+async function startHunpoRecruit(){
+  if(!disclaimerAccepted){
+    $('disclaimerModal').classList.add('show');
+    toast('请先阅读并同意免责声明');
+    return;
+  }
+  const payload = hunpoPayload('recruit');
+  if(!(payload.draw_batches >= 1)){
+    toast('请把十连抽数设置为至少 1');
+    return;
+  }
   try {
     await api('/api/hunpo/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
     resetLog();
-    toast('魂魄兑换已启动');
+    toast('魂魄招募已启动，请确认游戏停在招募弟子页面');
+    poll();
+  } catch(e){ toast('启动失败：' + e.message, 5000); }
+}
+async function startHunpoExchange(){
+  if(!disclaimerAccepted){
+    $('disclaimerModal').classList.add('show');
+    toast('请先阅读并同意免责声明');
+    return;
+  }
+  const payload = hunpoPayload('exchange');
+  if(!payload.colors.length){
+    toast('请至少勾选一种魂魄颜色');
+    return;
+  }
+  try {
+    await api('/api/hunpo/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+    resetLog();
+    toast('魂魄兑换已启动，请确认游戏停在魂魄兑换页面');
     poll();
   } catch(e){ toast('启动失败：' + e.message, 5000); }
 }
 
-async function startMonthCard(){
+async function startMonth(mode){
   if(!disclaimerAccepted){
     $('disclaimerModal').classList.add('show');
     toast('请先阅读并同意免责声明');
     return;
   }
   try {
-    const payload = {serial: selectedAdb()};
+    const payload = {mode: mode, serial: selectedAdb()};
     await api('/api/month/start', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
     resetLog();
-    toast('月卡领取已启动');
+    toast(mode === 'super' ? '超值月卡领取已启动' : '材料月卡领取已启动');
     poll();
   } catch(e){ toast('启动失败：' + e.message, 5000); }
 }
+function startMonthMaterial(){ return startMonth('material'); }
+function startMonthSuper(){ return startMonth('super'); }
 
 async function startBot(){
   if(!disclaimerAccepted){
@@ -1848,13 +1676,13 @@ function fmtElapsed(sec){
   return h+':'+m+':'+s;
 }
 function updateState(r){
-  latestState = r;
   running = !!r.running;
   const status = r.status || (running ? '运行中' : '空闲');
   const contribution = (r.contribution === null || r.contribution === undefined) ? '—' : r.contribution;
   const taskNames = {
     treasure: '禁地兑换', soul: '魂道挑战', wending: '问鼎挑战',
-    daixing: '代行司', month_card: '每日月卡', hunpo: '魂魄兑换', scheduler: '统一调度'
+    daixing: '代行司', month_card: '材料月卡', month_super: '超值月卡',
+    hunpo: '魂魄兑换', hunpo_recruit: '魂魄招募'
   };
   const taskName = taskNames[r.task] || '—';
   const elapsed = fmtElapsed(r.elapsed || 0);
@@ -1869,7 +1697,6 @@ function updateState(r){
     if(cb) cb.checked = false;
   }
 
-  if($('schedulerState')) $('schedulerState').textContent = status;
   if($('overviewStatus')) $('overviewStatus').textContent = status;
   if($('overviewTask')) $('overviewTask').textContent = taskName;
   if($('overviewElapsed')) $('overviewElapsed').textContent = elapsed;
@@ -1926,7 +1753,6 @@ function updateState(r){
   }
   if(wasRunning && !running) notifyDone(status);
   wasRunning = running;
-  renderSchedulerBoard(schedulerTasks, r);
 }
 
 function escapeHtml(value){
@@ -1935,58 +1761,6 @@ function escapeHtml(value){
   }[ch]));
 }
 
-function renderSchedulerBoard(tasks, state){
-  const runningNow = !!(state && state.running);
-  const task = state ? state.task : '';
-  const subtask = state ? (state.current_subtask || '') : '';
-  const labels = {};
-  (tasks || []).forEach(t => labels[t.name] = t.label || t.name);
-  const pageByTask = {
-    treasure: 'settings', soul_road: 'soul', wending: 'wending',
-    daixing: 'daixing', month_card: 'month', hunpo: 'exchange'
-  };
-  const runningBox = $('schedRunning');
-  const queueBox = $('schedQueue');
-  const waitingBox = $('schedWaiting');
-  if(runningBox){
-    if(runningNow){
-      const name = labels[subtask] || subtask || (task === 'scheduler' ? '调度器运行中' : (labels[task] || task || '运行中'));
-      runningBox.innerHTML = '<div class="sched-task sched-running"><strong>' + escapeHtml(name) + '</strong><span class="sched-badge on">运行中</span></div>';
-    } else {
-      runningBox.innerHTML = '<div class="sched-empty">空闲</div>';
-    }
-  }
-  // ALAS-style split: tasks whose cooldown elapsed are pending, tasks still
-  // cooling down are waiting.  The old code treated every enabled task as
-  // queued and used "waiting" for disabled tasks, which made the board
-  // misleading during a scheduler run.
-  const enabled = (tasks || []).filter(t => t.enabled);
-  const activeModule = (runningNow && task === 'scheduler') ? subtask : '';
-  const queued = [];
-  const waiting = [];
-  enabled.forEach(t => {
-    if(activeModule && t.name === activeModule) return;
-    const st = schedulerStatus[t.name] || {};
-    if((st.remaining || 0) > 0) waiting.push(t);
-    else queued.push(t);
-  });
-  queued.sort((a, b) => (b.priority || 0) - (a.priority || 0));
-  waiting.sort((a, b) => ((schedulerStatus[a.name] || {}).remaining || 0) - ((schedulerStatus[b.name] || {}).remaining || 0));
-  if(queueBox){
-    queueBox.innerHTML = !enabled.length ? '<div class="sched-empty">未选择任务</div>' : (!queued.length ? '<div class="sched-empty">暂无到期任务</div>' : queued.map(t => {
-      return '<div class="sched-task"><div class="sched-task-main"><strong>' + escapeHtml(t.label || t.name) +
-        '</strong><small>优先级 P' + escapeHtml(t.priority || 0) + '</small></div>' +
-        '<button class="btn ghost mini sched-settings" onclick="switchPageByName(\'' +
-        (pageByTask[t.name] || 'settings') + '\')">设置</button></div>';
-    }).join(''));
-  }
-  if(waitingBox){
-    waitingBox.innerHTML = waiting.length ? waiting.map(t =>
-      '<div class="sched-task"><strong>' + escapeHtml(t.label || t.name) + '</strong><span>冷却 ' +
-      Math.max(1, Math.ceil(((schedulerStatus[t.name] || {}).remaining || 0) / 60)) + ' 分钟</span></div>'
-    ).join('') : '<div class="sched-empty">—</div>';
-  }
-}
 async function poll(){
   clearTimeout(pollTimer);
   try {
@@ -1995,7 +1769,6 @@ async function poll(){
     if(r.dropped > logOffset){ resetLog(); logOffset = r.dropped; }
     appendLog(r.lines);
     logOffset = r.total;
-    refreshSchedulerStatus().catch(()=>{});
   } catch(e){}
   pollTimer = setTimeout(poll, 650);
 }

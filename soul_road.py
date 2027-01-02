@@ -291,6 +291,29 @@ class SoulRoadBot(object):
             time.sleep(self.recovery_wait)
         return None, None
 
+    def _require_manual_page(self):
+        """Read-only preflight: refuse to start unless 魂道 is already visible.
+
+        No click, Back key, swipe or page return happens before this check
+        succeeds. The in-task recovery logic below still handles transient
+        result/return dialogs after the user has positioned the page.
+        """
+        deadline = time.time() + 1.5
+        screen = None
+        score = 0.0
+        while True:
+            screen = self._screenshot()
+            score, _, _ = self._match(screen, self.guard)
+            if score >= self.guard_threshold:
+                return screen
+            if time.time() >= deadline:
+                break
+            time.sleep(0.4)
+        self._save_failure(screen, "manual_page")
+        raise RuntimeError(
+            "当前不在魂道页面（guard=%.3f）。请先在游戏中手动进入魂道挑战页面（5 个对手），"
+            "再点击开始；本工具不会自动导航。" % score)
+
     def _save_failure(self, screen, tag):
         if screen is None:
             return ""
@@ -424,6 +447,7 @@ class SoulRoadBot(object):
         self.log("魂道自动挑战")
         self.log("日志: %s" % self.logfile)
         self.device.connect()
+        self._require_manual_page()
         screen, values = self._ensure_board("启动")
         if screen is None:
             raise RuntimeError("无法识别魂道页面，请确认已进入主城→擂台→狩魂→魂道")

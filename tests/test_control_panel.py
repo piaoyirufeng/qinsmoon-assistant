@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Offline regression tests for panel settings and task lifecycle."""
+"""Offline regression tests for panel settings and manual task lifecycle."""
 from __future__ import print_function
 
 import io
@@ -10,7 +10,6 @@ import threading
 import unittest
 from collections import deque
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -18,7 +17,6 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import control_panel
-import scheduler_runner
 from bot.adb_serial import normalize_serial, is_valid_serial
 
 
@@ -73,7 +71,7 @@ class ControlPanelTest(unittest.TestCase):
             path.write_text(json.dumps({
                 "soul": {"max_challenges": 30},
                 "wending": {"max_challenges": 7},
-                "scheduler_members": {"treasure": True},
+                "legacy_section": {"keep": True},
                 "disclaimer_accepted": True,
             }), encoding="utf-8")
             with patch.object(control_panel, "SETTINGS_PATH", path):
@@ -82,7 +80,7 @@ class ControlPanelTest(unittest.TestCase):
             data = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(data["soul"], {"max_challenges": 30})
         self.assertEqual(data["wending"], {"max_challenges": 7})
-        self.assertEqual(data["scheduler_members"], {"treasure": True})
+        self.assertEqual(data["legacy_section"], {"keep": True})
         self.assertTrue(data["disclaimer_accepted"])
         self.assertEqual(data["max_exchanges"], 5)
 
@@ -98,74 +96,69 @@ class ControlPanelTest(unittest.TestCase):
         self.assertEqual(settings["daixing"], {"stamina_extra": 120, "source": "chicken"})
         self.assertEqual(settings["hunpo"], {"colors": ["purple"], "draw_batches": 2})
 
-    def test_effective_commands_use_panel_values_and_serial_for_all_tasks(self):
+    def test_default_settings_have_no_scheduler_fields(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "gui_settings.json"
-            path.write_text(json.dumps({
-                "serial": "16416",
-                "soul": {
-                    "max_power": 3.5, "max_challenges": 30, "free_refreshes": 5,
-                },
-                "wending": {
-                    "max_challenges": 7, "max_buys": 3,
-                    "buy_attempts": False, "claim_rewards": True,
-                },
-                "daixing": {"stamina_extra": 120, "source": "chicken"},
-                "hunpo": {"colors": ["purple"], "draw_batches": 2},
-                "mode": "dry",
-                "target_contribution": 5000,
-                "combos": {"item_purple_内力丹": False},
-                "color_groups": ["green"],
-                "color_groups_silver": [],
-            }), encoding="utf-8")
-            with patch.object(control_panel, "SETTINGS_PATH", path):
-                commands = control_panel.build_effective_task_commands()
-        expected_serial = "127.0.0.1:16416"
-        for name in ("treasure", "soul_road", "wending", "daixing", "month_card", "hunpo"):
-            self.assertIn(name, commands)
-            cmd = commands[name]
-            self.assertEqual(cmd[cmd.index("--serial") + 1], expected_serial, name)
-        treasure = commands["treasure"]
-        self.assertIn("--live", treasure)
-        self.assertNotIn("--dry-run", treasure)
-        self.assertEqual(treasure[treasure.index("--target-contribution") + 1], "5000")
-        self.assertEqual(treasure[treasure.index("--color-groups") + 1], "green")
-        self.assertTrue(treasure[treasure.index("--combos") + 1])
-        soul = commands["soul_road"]
-        self.assertEqual(soul[soul.index("--max-power") + 1], "3.5")
-        wending = commands["wending"]
-        self.assertEqual(wending[wending.index("--max-challenges") + 1], "7")
-        self.assertIn("--no-buy", wending)
-        daixing = commands["daixing"]
-        self.assertEqual(daixing[daixing.index("--stamina") + 1], "120")
-        self.assertEqual(daixing[daixing.index("--source") + 1], "chicken")
-        hunpo = commands["hunpo"]
-        self.assertEqual(hunpo[hunpo.index("--draw-batches") + 1], "2")
-        self.assertEqual(hunpo[hunpo.index("--color") + 1], "purple")
+            with patch.object(control_panel, "SETTINGS_PATH",
+                              Path(tmp) / "gui_settings.json"):
+                settings, _ = control_panel.default_settings()
+        for key in ("scheduler_members", "scheduler_tasks",
+                    "scheduler_loop", "scheduler_interval"):
+            self.assertNotIn(key, settings)
 
-    def test_save_scheduler_members_persists_loop_interval(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            settings_path = Path(tmp) / "gui_settings.json"
-            config_path = Path(tmp) / "config.yaml"
-            settings_path.write_text(json.dumps({"soul": {"max_challenges": 30}}), encoding="utf-8")
-            config_path.write_text(
-                "automation:\n  tasks:\n  - name: treasure\n    enabled: false\n",
-                encoding="utf-8",
-            )
-            with patch.object(control_panel, "SETTINGS_PATH", settings_path), \
-                    patch.object(control_panel, "CONFIG_PATH", config_path):
-                state = _plain_state()
-                state.defaults = {"scheduler_members": {}}
-                state.save_scheduler_members({
-                    "tasks": {"treasure": True}, "loop": True, "interval": 45,
-                })
-            data = json.loads(settings_path.read_text(encoding="utf-8"))
-            cfg = control_panel.load_yaml(config_path)
-        self.assertEqual(data["soul"], {"max_challenges": 30})
-        self.assertEqual(data["scheduler_members"], {"treasure": True})
-        self.assertTrue(data["scheduler_loop"])
-        self.assertEqual(data["scheduler_interval"], 45.0)
-        self.assertTrue(cfg["automation"]["tasks"][0]["enabled"])
+    def test_month_commands_use_split_modes(self):
+        serial = "127.0.0.1:16416"
+        material = control_panel.build_month_card_command({"serial": serial}, "material")
+        super_value = control_panel.build_month_card_command({"serial": serial}, "super")
+        self.assertEqual(material[material.index("--mode") + 1], "material")
+        self.assertEqual(super_value[super_value.index("--mode") + 1], "super")
+        self.assertEqual(material[material.index("--serial") + 1], serial)
+        self.assertEqual(super_value[super_value.index("--serial") + 1], serial)
+        with self.assertRaises(ValueError):
+            control_panel.build_month_card_command({"serial": serial}, "both")
+
+    def test_hunpo_commands_use_split_modes(self):
+        payload = {"hunpo": {"colors": ["purple"], "draw_batches": 2,
+                              "serial": "127.0.0.1:16416"}}
+        recruit_settings = control_panel.parse_hunpo_settings(payload, mode="recruit")
+        recruit = control_panel.build_hunpo_command(recruit_settings, "recruit")
+        self.assertEqual(recruit[recruit.index("--mode") + 1], "recruit")
+        self.assertEqual(recruit[recruit.index("--draw-batches") + 1], "2")
+        self.assertNotIn("--color", recruit)
+
+        exchange_settings = control_panel.parse_hunpo_settings(payload, mode="exchange")
+        exchange = control_panel.build_hunpo_command(exchange_settings, "exchange")
+        self.assertEqual(exchange[exchange.index("--mode") + 1], "exchange")
+        self.assertEqual(exchange[exchange.index("--color") + 1], "purple")
+        self.assertNotIn("--draw-batches", exchange)
+
+    def test_hunpo_mode_specific_validation(self):
+        with self.assertRaises(ValueError):
+            control_panel.parse_hunpo_settings(
+                {"hunpo": {"colors": [], "draw_batches": 2}}, mode="exchange")
+        with self.assertRaises(ValueError):
+            control_panel.parse_hunpo_settings(
+                {"hunpo": {"colors": ["purple"], "draw_batches": 0}}, mode="recruit")
+        saved = control_panel.parse_hunpo_settings(
+            {"hunpo": {"colors": [], "draw_batches": 0}})
+        self.assertEqual(saved["hunpo"]["draw_batches"], 0)
+
+    def test_split_start_methods_spawn_correct_task_names(self):
+        state = _plain_state()
+        state.disclaimer_accepted = lambda: True
+        captured = {}
+
+        def fake_spawn(cmd, task, target_contribution=0, mode="live"):
+            captured.update(cmd=cmd, task=task)
+
+        state._spawn = fake_spawn
+        recruit = control_panel.parse_hunpo_settings(
+            {"hunpo": {"colors": ["purple"], "draw_batches": 2}}, mode="recruit")
+        state.start_hunpo(recruit, "recruit")
+        self.assertEqual(captured["task"], "hunpo_recruit")
+        self.assertEqual(captured["cmd"][captured["cmd"].index("--mode") + 1], "recruit")
+        state.start_month_card("", "super")
+        self.assertEqual(captured["task"], "month_super")
+        self.assertEqual(captured["cmd"][captured["cmd"].index("--mode") + 1], "super")
 
     def test_spawn_clears_old_log_only_after_success(self):
         state = _plain_state()
@@ -187,59 +180,12 @@ class ControlPanelTest(unittest.TestCase):
         self.assertIn("OLD TRANSCRIPT", state.lines)
         self.assertEqual(state.status, "启动失败")
 
-    def test_scheduler_waiting_clears_finished_subtask(self):
-        state = _plain_state()
-        state.task = "scheduler"
-        state.current_subtask = "soul_road"
-        state.progress = "soul_road"
-        state._handle_line("[scheduler] 本轮完成，等待下一轮（30 秒）")
-        self.assertIsNone(state.current_subtask)
-        self.assertEqual(state.progress, "本轮完成，等待下一轮")
-
-    def test_scheduler_applies_panel_commands_for_default_config(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            modules = [
-                SimpleNamespace(name="treasure", command=["old"]),
-                SimpleNamespace(name="unknown", command=["keep"]),
-            ]
-            with patch.object(scheduler_runner, "ROOT", root), \
-                    patch.object(control_panel, "build_effective_task_commands",
-                                 return_value={"treasure": ["panel-command"]}):
-                applied = scheduler_runner.apply_panel_commands(
-                    modules, root, root / "config.yaml")
-        self.assertTrue(applied)
-        self.assertEqual(modules[0].command, ["panel-command"])
-        self.assertEqual(modules[1].command, ["keep"])
-
-    def test_scheduler_skips_panel_commands_for_custom_config_name(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            modules = [SimpleNamespace(name="treasure", command=["old"])]
-            with patch.object(scheduler_runner, "ROOT", root), \
-                    patch.object(control_panel, "build_effective_task_commands") as builder:
-                applied = scheduler_runner.apply_panel_commands(
-                    modules, root, root / "custom.yaml")
-        self.assertFalse(applied)
-        self.assertEqual(modules[0].command, ["old"])
-        builder.assert_not_called()
-
-    def test_scheduler_rejects_malformed_task_map(self):
-        modules = [SimpleNamespace(name="treasure", enabled=True)]
-        with self.assertRaises(ValueError):
-            scheduler_runner.apply_task_overrides(modules, "{bad json")
-        self.assertTrue(modules[0].enabled)
-
-    def test_scheduler_applies_valid_task_map(self):
-        modules = [
-            SimpleNamespace(name="treasure", enabled=True),
-            SimpleNamespace(name="soul_road", enabled=True),
-        ]
-        matched = scheduler_runner.apply_task_overrides(
-            modules, '{"treasure": false, "soul_road": true, "unknown": true}')
-        self.assertEqual(matched, 2)
-        self.assertFalse(modules[0].enabled)
-        self.assertTrue(modules[1].enabled)
+    def test_split_task_progress_lines_are_displayed(self):
+        for task in ("hunpo_recruit", "month_super"):
+            state = _plain_state()
+            state.task = task
+            state._handle_line("08:00:00 已确认当前页面")
+            self.assertEqual(state.progress, "已确认当前页面")
 
     def test_ui_has_no_instance_rail_and_has_treasure_stop_button(self):
         html = control_panel.HTML
@@ -251,6 +197,23 @@ class ControlPanelTest(unittest.TestCase):
         settings_page = html.split('id="page-settings"', 1)[1].split("</section>", 1)[0]
         self.assertIn("停止", settings_page)
         self.assertIn('class="btn danger task-stop" onclick="stopBot()"', settings_page)
+
+    def test_ui_is_manual_only_with_split_actions(self):
+        html = control_panel.HTML
+        self.assertIn("手动任务", html)
+        self.assertIn("本工具不会自动导航", html)
+        self.assertIn('id="page-recruit"', html)
+        self.assertIn('id="page-month-super"', html)
+        self.assertIn("startHunpoRecruit()", html)
+        self.assertIn("startHunpoExchange()", html)
+        self.assertIn("startMonthMaterial()", html)
+        self.assertIn("startMonthSuper()", html)
+        self.assertNotIn('id="schedulerModal"', html)
+        self.assertNotIn("/api/scheduler", html)
+        self.assertNotIn("startScheduler(", html)
+        self.assertNotIn("startHunpo()", html)
+        self.assertNotIn("startMonthCard(", html)
+        self.assertNotIn('id="btnStart"', html)
 
 
 if __name__ == "__main__":

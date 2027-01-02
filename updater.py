@@ -34,6 +34,19 @@ PROTECTED = {
 }
 VERSION_FILE = "version.txt"
 UPDATE_CONFIG = "update_config.json"
+# Files shipped by <= 1.6.3 for automatic navigation / scheduling. They are
+# no longer part of the application after the manual-positioning switch, so
+# an in-place update removes them instead of leaving dead entry points behind.
+OBSOLETE_FILES = (
+    "scheduler_runner.py",
+    "automation.py",
+    "treasure_nav.py",
+    "wending_nav.py",
+    "bot/navigation.py",
+    "bot/modules.py",
+    "bot/scheduler.py",
+    "bot/tasks_impl.py",
+)
 
 
 def read_version():
@@ -207,6 +220,28 @@ def copy_tree(src_root, dst_root):
     return copied
 
 
+def remove_obsolete_files(root):
+    """Delete modules removed in 1.6.4 from an existing installation."""
+    removed = []
+    root = Path(root)
+    for rel in OBSOLETE_FILES:
+        target = root / rel
+        if target.is_file():
+            try:
+                target.unlink()
+                removed.append(rel)
+            except OSError:
+                pass
+        cache = target.parent / "__pycache__"
+        if cache.is_dir():
+            for pyc in cache.glob(target.stem + ".*.pyc"):
+                try:
+                    pyc.unlink()
+                except OSError:
+                    pass
+    return removed
+
+
 def apply_zip(zip_path):
     zip_path = Path(zip_path)
     if not zip_path.exists():
@@ -228,9 +263,12 @@ def apply_zip(zip_path):
             pass
         print("更新包版本：%s" % new_version)
         copied = copy_tree(src, ROOT)
+        removed = remove_obsolete_files(ROOT)
         if new_version != "unknown":
             (ROOT / VERSION_FILE).write_text(new_version + "\n", encoding="utf-8")
         print("已替换 %d 个文件；配置、日志、设置、Python 运行环境已保留。" % copied)
+        if removed:
+            print("已移除 %d 个旧版导航/调度文件：%s" % (len(removed), "、".join(removed)))
     print("更新完成。请重新双击“启动小助手.bat”。")
 
 

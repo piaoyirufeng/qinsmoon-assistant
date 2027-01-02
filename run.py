@@ -45,7 +45,6 @@ def parse_args():
     p.add_argument("--color-silver-groups", default=None, help="颜色兑换银币：green,blue,purple；空字符串关闭")
     p.add_argument("--serial", default=None, help="覆盖 ADB serial，例如 127.0.0.1:16416")
     p.add_argument("--adb", default=None, help="覆盖 adb.exe 路径")
-    p.add_argument("--no-navigate", action="store_true", help="不自动进入禁地/集市页面")
     p.add_argument("--version", action="store_true", help="显示版本")
     return p.parse_args()
 
@@ -173,14 +172,6 @@ def main():
 
     device = AdbDevice(adb_path, serial, connect=connect)
     vision = TemplateMatcher(cfg)
-    if not args.no_navigate:
-        try:
-            from treasure_nav import TreasureNavigator
-            nav = TreasureNavigator(cfg, device=device, logger=print)
-            label, _ = nav.open()
-            print("已进入活动页面: %s" % label)
-        except Exception as exc:
-            print("[导航警告] %s" % exc)
     bot = TreasureBot(cfg, device, vision, live=live)
 
     try:

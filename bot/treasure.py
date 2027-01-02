@@ -167,7 +167,8 @@ class TreasureBot(object):
         ok, score = self.vision.has_page_guard(screen)
         if not ok:
             raise RuntimeError(
-                "当前不在“禁地寻宝”页面（page_guard=%.3f）。请先打开：活动 -> 慢慢向左滑 -> 点“禁地寻宝”。"
+                "当前不在“禁地寻宝”或对应的季节集市页面（page_guard=%.3f）。"
+                "请先在游戏中手动打开对应活动页面，再点击开始；本工具不会自动导航或滑动活动标签。"
                 % score
             )
         return score

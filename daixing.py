@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""代行司日常模块：入口、补充体力、开始执行、等待和领奖。"""
+"""代行司日常模块：手动进入页面后的补充体力、开始执行、等待和领奖。
+
+不会自动进入、返回或切换游戏页面；页面不符时直接拒绝且不点击。
+"""
 from __future__ import print_function
 
 import argparse
@@ -10,7 +13,8 @@ from pathlib import Path
 
 from bot.config import Config
 from bot.adb_serial import normalize_serial
-from bot.navigation import GameNavigator
+from bot.manual import require_page
+from bot.page_locator import PageLocator
 from bot.ocr import ocr_words
 from bot.popups import PopupDetector
 from bot.recognition import Recognition
@@ -30,9 +34,9 @@ class DaixingBot(object):
             logger = log.info
             logger("代行司日志: %s" % logfile)
         self.log = logger
-        self.nav = GameNavigator.from_config(cfg, device=device, logger=self.log)
+        self.page = PageLocator.from_config(cfg, device=device, logger=self.log)
         self.rec = Recognition(cfg, logger=self.log)
-        self.popups = PopupDetector(cfg, self.rec, self.nav.anchors, self.log)
+        self.popups = PopupDetector(cfg, self.rec, self.page.anchors, self.log)
         self.stamina_target = int(cfg.get("daixing.stamina_extra", 480) or 0)
         self.stamina_source = str(cfg.get("daixing.stamina_source", "yuanbao"))
         self.stamina_step = max(1, int(cfg.get("daixing.stamina_step", 20) or 20))
@@ -41,67 +45,20 @@ class DaixingBot(object):
         self.stamina_region = tuple(int(v) for v in cfg.get(
             "daixing.stamina_value_region", [650, 900, 850, 1050]))
 
-    def _page(self):
-        page = self.nav.current_page()
-        return page.page if page else None
-
-    def _wait_page(self, name, timeout=8):
-        return self.nav.wait_page(name, timeout=timeout) is not None
-
     def ensure_page(self):
-        page = self._page()
-        if page == "daixing":
-            return
-        # The More overlay may be open already (or page recognition may
-        # return None while it is open). Detect its 代行司 icon directly.
-        if self.nav.anchor("more_daixing"):
-            self.nav.tap_anchor("more_daixing")
-            if self._wait_page("daixing"):
-                return
-        if page == "more_menu":
-            if not self.nav.tap_anchor("more_daixing"):
-                raise RuntimeError("更多菜单里找不到代行司")
-            if not self._wait_page("daixing"):
-                raise RuntimeError("点击代行司后没有进入代行司页面")
-            return
-        if page not in ("main_city", "main_interior"):
-            self.log("当前页面不是主城/室内，先回主城（%s）" % page)
-            if not self.nav.ensure_main():
-                raise RuntimeError("无法回到主城")
-            page = self._page()
-        if page not in ("main_city", "main_interior"):
-            raise RuntimeError("当前页面不是主城/室内，而是 %s" % page)
-        hit = self.nav.anchor("open_more")
-        if not hit:
-            raise RuntimeError("找不到“更多”按钮")
-        # The game's More button is unreliable with a short tap.
-        self.nav.device.tap(hit.x, hit.y, 500)
-        time.sleep(0.8)
-        # The fixed more_menu page template can miss while the overlay is
-        # already open; the 代行司 menu icon is the reliable signal.
-        menu_seen = self._wait_page("more_menu") or bool(self.nav.anchor("more_daixing"))
-        if not menu_seen:
-            # The overlay is visibly open in the game but its template may
-            # be stale. Try the known 代行司 entry point before declaring
-            # failure.
-            self.log("更多菜单模板未识别，使用代行司固定点")
-            self.nav.device.tap(1010, 1900, 150)
-            time.sleep(0.8)
-            if self._wait_page("daixing"):
-                return
-            raise RuntimeError("点击更多后没有弹出菜单")
-        if not self.nav.tap_anchor("more_daixing"):
-            # Known fixed center of the 代行司 entry on the More overlay.
-            self.nav.device.tap(1010, 1900, 120)
-            time.sleep(0.8)
-        if not self._wait_page("daixing"):
-            raise RuntimeError("点击代行司后没有进入代行司页面")
+        """Refuse to start unless the game is already on the 代行司 page."""
+        require_page(
+            self.page, "daixing", "代行司",
+            hint="请先在游戏中手动进入：主城/室内 → 更多 → 代行司，再点击开始。",
+            anchors=("daixing_start", "daixing_stage_on"),
+        )
+        self.log("已确认当前在代行司页面")
 
     def _anchor_is_orange(self, name):
-        hit = self.nav.anchor(name)
+        hit = self.page.anchor(name)
         if not hit:
             return None, None
-        screen = self.nav.screenshot()
+        screen = self.page.screenshot()
         h, w = screen.shape[:2]
         x1, y1 = max(0, hit.x - 70), max(0, hit.y - 45)
         x2, y2 = min(w, hit.x + 70), min(h, hit.y + 45)
@@ -121,24 +78,24 @@ class DaixingBot(object):
         if is_on:
             self.log("普通关卡已经是开启状态，跳过点击")
             return
-        self.nav.device.tap(hit.x, hit.y, 100)
+        self.page.device.tap(hit.x, hit.y, 100)
         time.sleep(0.6)
         self.log("已开启：普通关卡自动扫荡")
 
     def select_high_level(self):
-        hit = self.nav.anchor("daixing_high")
+        hit = self.page.anchor("daixing_high")
         if not hit:
             raise RuntimeError("找不到“只扫高级关卡”")
-        self.nav.device.tap(hit.x, hit.y, 100)
+        self.page.device.tap(hit.x, hit.y, 100)
         time.sleep(0.4)
         self.log("已勾选：只扫高级关卡")
 
     def select_stamina_source(self):
         name = "daixing_chicken" if self.stamina_source == "chicken" else "daixing_yuanbao"
-        hit = self.nav.anchor(name)
+        hit = self.page.anchor(name)
         if not hit:
             raise RuntimeError("找不到体力补充来源：%s" % self.stamina_source)
-        screen = self.nav.screenshot()
+        screen = self.page.screenshot()
         h, w = screen.shape[:2]
         crop = screen[max(0, hit.y - 35):min(h, hit.y + 35),
                       max(0, hit.x - 35):min(w, hit.x + 35)]
@@ -149,13 +106,13 @@ class DaixingBot(object):
         if checked:
             self.log("体力来源已经勾选，跳过点击")
             return
-        self.nav.device.tap(hit.x, hit.y, 100)
+        self.page.device.tap(hit.x, hit.y, 100)
         time.sleep(0.4)
         self.log("已选择体力来源：%s" % ("烧鸡" if self.stamina_source == "chicken" else "元宝"))
 
     def _read_extra_stamina(self):
         path = Path(self.cfg.root) / "logs" / "daixing_stamina.png"
-        imwrite_unicode(str(path), self.nav.screenshot())
+        imwrite_unicode(str(path), self.page.screenshot())
         words = ocr_words(str(path))
         values = [_digits(w.get("text")) for w in words]
         values = [v for v in values if v]
@@ -178,7 +135,7 @@ class DaixingBot(object):
         self.select_stamina_source()
         value = self._read_extra_stamina()
         self.log("额外补充体力当前: %s，目标: %s" % (value, self.stamina_target))
-        hit = self.nav.anchor("daixing_plus")
+        hit = self.page.anchor("daixing_plus")
         if not hit:
             raise RuntimeError("找不到体力 + 按钮")
         if value is None:
@@ -187,14 +144,14 @@ class DaixingBot(object):
             clicks = int((self.stamina_target + self.stamina_step - 1) // self.stamina_step)
             self.log("数字无法读取，按每步 %d 点击 %d 次" % (self.stamina_step, clicks))
             for _ in range(clicks):
-                self.nav.device.tap(hit.x, hit.y, 80)
+                self.page.device.tap(hit.x, hit.y, 80)
                 time.sleep(0.12)
             value = self.stamina_target
         else:
             for _ in range(40):
                 if value >= self.stamina_target:
                     break
-                self.nav.device.tap(hit.x, hit.y, 100)
+                self.page.device.tap(hit.x, hit.y, 100)
                 time.sleep(0.25)
                 value = self._read_extra_stamina()
                 if value is None:
@@ -203,28 +160,28 @@ class DaixingBot(object):
         self.log("额外补充体力最终: %s" % value)
 
     def _tap_if(self, name, label):
-        hit = self.nav.anchor(name)
+        hit = self.page.anchor(name)
         if hit:
-            self.nav.device.tap(hit.x, hit.y, 100)
+            self.page.device.tap(hit.x, hit.y, 100)
             self.log("点击%s (%d,%d)" % (label, hit.x, hit.y))
             time.sleep(0.8)
             return True
         return False
 
     def start(self):
-        if not self.nav.tap_anchor("daixing_start"):
+        if not self.page.tap_anchor("daixing_start"):
             raise RuntimeError("找不到开始执行按钮")
         self.log("已点击开始执行")
         time.sleep(1.0)
         # The game asks to confirm the selected tasks before executing.
         # The confirmation button is at a stable position in this dialog;
         # tapping the blue template alone can also match the start button.
-        self.nav.device.tap(715, 1525, 120)
+        self.page.device.tap(715, 1525, 120)
         time.sleep(0.8)
 
     def _find_text(self, keyword):
         path = Path(self.cfg.root) / "logs" / "daixing_wait.png"
-        imwrite_unicode(str(path), self.nav.screenshot())
+        imwrite_unicode(str(path), self.page.screenshot())
         for w in ocr_words(str(path)):
             text = str(w.get("text") or "")
             if keyword in text:
@@ -239,8 +196,8 @@ class DaixingBot(object):
             poll_count += 1
             # Result dialog is identified by its title, not by the blue button
             # (the start button uses the same visual style).
-            if self.nav.anchor("daixing_result_title"):
-                self.nav.device.tap(715, 1930, 120)
+            if self.page.anchor("daixing_result_title"):
+                self.page.device.tap(715, 1930, 120)
                 result_pages += 1
                 self.log("点击执行结果确认，第 %d 页" % result_pages)
                 time.sleep(1.2)
@@ -248,9 +205,9 @@ class DaixingBot(object):
             # Template can go stale after a UI update; OCR the dialog title
             # every third poll rather than OCR every loop.
             if poll_count % 3 == 0 and not result_pages:
-                state = self.popups.detect(self.nav.screenshot())
+                state = self.popups.detect(self.page.screenshot())
                 if state and state.kind == "daixing_result":
-                    self.nav.device.tap(715, 1930, 120)
+                    self.page.device.tap(715, 1930, 120)
                     result_pages += 1
                     self.log("OCR识别执行结果弹窗，第 %d 页" % result_pages)
                     time.sleep(1.2)
@@ -259,20 +216,20 @@ class DaixingBot(object):
             text_hit = self._find_text("领取") or self._find_text("领奖")
             if text_hit:
                 self.log("执行完成，点击领取奖励 (%d,%d)" % text_hit)
-                self.nav.device.tap(text_hit[0], text_hit[1], 120)
+                self.page.device.tap(text_hit[0], text_hit[1], 120)
                 time.sleep(1.0)
                 continue
             # After the result pages, the game returns to the daixing config
             # page. The result template is not always visible there, so this
             # is the definitive completion signal.
-            if result_pages and self.nav.anchor("daixing_start"):
+            if result_pages and self.page.anchor("daixing_start"):
                 self.log("已回到代行司配置页，执行结束")
                 return True
             # A stuck "代行中" popup has the green × in its top-right.
-            close = self.nav.anchor("daixing_close")
+            close = self.page.anchor("daixing_close")
             if close:
                 self.log("检测到代行异常弹窗，点击右上角 × 并重试")
-                self.nav.device.tap(close.x, close.y, 100)
+                self.page.device.tap(close.x, close.y, 100)
                 time.sleep(1.0)
                 self.start()
                 continue
@@ -295,7 +252,7 @@ class DaixingBot(object):
             return self.wait_and_claim()
         except Exception as exc:
             try:
-                self.rec.save_failure("daixing_failure", self.nav.screenshot(),
+                self.rec.save_failure("daixing_failure", self.page.screenshot(),
                                       {"error": str(exc)})
             except Exception:
                 pass

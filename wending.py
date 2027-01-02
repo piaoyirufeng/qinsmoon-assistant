@@ -130,6 +130,23 @@ class WendingBot(object):
             time.sleep(1.0)
         return None
 
+    def _require_manual_page(self):
+        """Read-only preflight: refuse to start unless 问鼎 is already visible."""
+        deadline = time.time() + 1.5
+        screen = None
+        score = 0.0
+        while True:
+            screen = self._shot()
+            ok, score = self._is_board(screen)
+            if ok:
+                return screen
+            if time.time() >= deadline:
+                break
+            time.sleep(0.4)
+        raise RuntimeError(
+            "当前不在问鼎挑战页面（guard=%.3f）。请先在游戏中手动进入：主城 → 擂台 → 论剑 → 问鼎，"
+            "再点击开始；本工具不会自动导航。" % score)
+
     def _orange_claims(self, screen):
         """Detect orange-highlighted reward rows and return claim click points."""
         if not self.claim_orange:
@@ -430,12 +447,10 @@ class WendingBot(object):
         self.log("问鼎自动挑战")
         self.log("日志: %s" % self.logfile)
         self.device.connect()
-        from wending_nav import WendingNavigator
-        if not WendingNavigator(self.cfg, device=self.device, logger=self.log).ensure():
-            raise RuntimeError("无法导航到问鼎页面")
+        self._require_manual_page()
         screen = self._ensure_board("启动")
         if screen is None:
-            raise RuntimeError("无法识别问鼎页面，请先打开：论剑 → 问鼎")
+            raise RuntimeError("无法识别问鼎页面。请先手动打开：论剑 → 问鼎，再重新开始")
 
         start = time.time()
         reason = ""

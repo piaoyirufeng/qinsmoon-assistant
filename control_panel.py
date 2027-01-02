@@ -54,7 +54,7 @@ SETTINGS_PATH = ROOT / "gui_settings.json"
 BACKUP_DIR = ROOT / "backups"
 URL_PATH = ROOT / "logs" / "panel_url.txt"
 DEFAULT_PORT = 8767
-PANEL_VERSION = "1.6.3"
+PANEL_VERSION = "1.6.4"
 
 
 def load_yaml(path):
@@ -133,34 +133,7 @@ def default_settings():
         "disclaimer_accepted": bool(saved.get("disclaimer_accepted", False)),
         "enabled": {},
         "combinations": [],
-        "scheduler_members": {},
-        "scheduler_tasks": [],
-        "scheduler_loop": bool(saved.get("scheduler_loop", False)),
-        "scheduler_interval": max(5, int(saved.get("scheduler_interval", 30) or 30)),
     }
-    saved_members = saved.get("scheduler_members", {}) or {}
-    for name in ("treasure", "soul_road", "wending", "daixing", "month_card", "hunpo"):
-        settings["scheduler_members"][name] = bool(saved_members.get(name, True))
-    task_labels = {
-        "treasure": "禁地兑换",
-        "soul_road": "魂道挑战",
-        "wending": "问鼎挑战",
-        "daixing": "代行司",
-        "month_card": "每日月卡",
-        "hunpo": "魂魄兑换",
-    }
-    for item in (cfg.get("automation", {}) or {}).get("tasks", []) or []:
-        name = str(item.get("name", ""))
-        if name not in task_labels:
-            continue
-        settings["scheduler_tasks"].append({
-            "name": name,
-            "label": task_labels[name],
-            "priority": int(item.get("priority", 0) or 0),
-            "cooldown": int(item.get("cooldown_seconds", 0) or 0),
-            "enabled": bool(item.get("enabled", True)),
-        })
-    settings["scheduler_tasks"].sort(key=lambda t: -t["priority"])
     for name in targets:
         settings["enabled"][name] = bool(saved_enabled.get(name, enabled_cfg.get(name, True)))
 
@@ -400,15 +373,22 @@ def build_daixing_command(settings):
     return cmd
 
 
-def build_month_card_command(settings=None):
-    cmd = [sys.executable, str(ROOT / "month_card.py")]
+def build_month_card_command(settings=None, mode="material"):
+    if mode not in ("material", "super"):
+        raise ValueError("月卡模式必须是 material 或 super")
+    cmd = [sys.executable, str(ROOT / "month_card.py"), "--mode", mode]
     serial = normalize_serial((settings or {}).get("serial") or (settings or {}).get("month_card", {}).get("serial"))
     if serial:
         cmd += ["--serial", serial]
     return cmd
 
 
-def parse_hunpo_settings(payload):
+def parse_hunpo_settings(payload, mode=None):
+    """Parse hunpo settings.
+
+    ``mode`` is ``"recruit"`` or ``"exchange"`` when starting a task; use
+    ``None`` for saving the form without enforcing mode-specific fields.
+    """
     data = payload.get("hunpo", payload) if isinstance(payload, dict) else {}
     allowed = ("orange", "purple", "blue")
     colors = []
@@ -416,85 +396,34 @@ def parse_hunpo_settings(payload):
         color = str(color).strip().lower()
         if color in allowed and color not in colors:
             colors.append(color)
-    if not colors:
-        raise ValueError("请至少勾选一种魂魄颜色")
     try:
         draw_batches = int(data.get("draw_batches", 0) or 0)
     except (TypeError, ValueError):
         raise ValueError("十连抽数必须是数字")
     if draw_batches < 0:
         raise ValueError("十连抽数不能小于 0")
+    if mode == "exchange" and not colors:
+        raise ValueError("请至少勾选一种魂魄颜色")
+    if mode == "recruit" and draw_batches < 1:
+        raise ValueError("请把十连抽数设置为至少 1")
     serial = normalize_serial(data.get("serial", payload.get("serial", "")))
     return {"hunpo": {"colors": colors, "draw_batches": draw_batches, "serial": serial}}
 
 
-def parse_scheduler_settings(payload):
-    data = payload if isinstance(payload, dict) else {}
-    tasks = {}
-    for item in data.get("tasks", []) or []:
-        if not isinstance(item, dict):
-            continue
-        name = str(item.get("name", "")).strip()
-        if name:
-            tasks[name] = bool(item.get("enabled", False))
-    if not any(tasks.values()):
-        raise ValueError("统一调度至少选择一个模块")
-    try:
-        interval = float(data.get("interval", 30) or 30)
-    except (TypeError, ValueError):
-        raise ValueError("调度间隔必须是数字")
-    return {
-        "tasks": tasks,
-        "loop": bool(data.get("loop", False)),
-        "interval": max(5.0, interval),
-    }
-
-
-def build_scheduler_command(settings=None):
-    cmd = [sys.executable, str(ROOT / "scheduler_runner.py")]
-    if settings:
-        import json as _json
-        cmd += ["--tasks", _json.dumps(settings["tasks"], ensure_ascii=False)]
-        if settings.get("loop"):
-            cmd.append("--loop")
-            cmd += ["--interval", str(settings.get("interval", 30))]
-    return cmd
-
-
-def build_hunpo_command(settings):
+def build_hunpo_command(settings, mode="exchange"):
+    if mode not in ("recruit", "exchange"):
+        raise ValueError("魂魄操作模式必须是 recruit 或 exchange")
     data = settings["hunpo"]
-    cmd = [sys.executable, str(ROOT / "hunpo.py"),
-           "--draw-batches", str(data.get("draw_batches", 0))]
-    for color in data["colors"]:
-        cmd += ["--color", color]
+    cmd = [sys.executable, str(ROOT / "hunpo.py"), "--mode", mode]
+    if mode == "recruit":
+        cmd += ["--draw-batches", str(data.get("draw_batches", 0))]
+    else:
+        for color in data["colors"]:
+            cmd += ["--color", color]
     serial = normalize_serial(data.get("serial") or settings.get("serial"))
     if serial:
         cmd += ["--serial", serial]
     return cmd
-
-
-def build_effective_task_commands():
-    """Build the same commands for scheduler runs and manual starts.
-
-    This is the single bridge from the saved panel settings to every task
-    runner.  Without it the scheduler used config.yaml defaults while manual
-    buttons used gui_settings.json, so the same module behaved differently
-    depending on how it was launched.
-    """
-    settings, targets = default_settings()
-    # A scheduled run is a live run.  The treasure page's "试运行" mode is a
-    # manual probe and must not silently make one module dry while the other
-    # scheduled modules click the game.
-    treasure_settings = dict(settings)
-    treasure_settings["mode"] = "live"
-    return {
-        "treasure": build_command(treasure_settings, targets),
-        "soul_road": build_soul_command(parse_soul_settings(settings)),
-        "wending": build_wending_command(parse_wending_settings(settings)),
-        "daixing": build_daixing_command(parse_daixing_settings(settings)),
-        "month_card": build_month_card_command(settings),
-        "hunpo": build_hunpo_command(parse_hunpo_settings(settings)),
-    }
 
 
 class BotState(object):
@@ -545,12 +474,6 @@ class BotState(object):
     def _handle_line(self, line):
         self._append(line)
         with self.lock:
-            if "[scheduler] 执行" in line:
-                self.current_subtask = line.split("[scheduler] 执行", 1)[1].strip()
-                self.progress = self.current_subtask
-            if "[scheduler] 本轮完成，等待下一轮" in line:
-                self.current_subtask = None
-                self.progress = "本轮完成，等待下一轮"
             if "兑换进度:" in line:
                 text = line.split("兑换进度:", 1)[1].strip()
                 self.progress = text
@@ -622,8 +545,9 @@ class BotState(object):
                 if len(numbers) >= 2:
                     self.refreshes = numbers[0]
                     self.exchanges = numbers[1]
-            elif self.task in ("daixing", "hunpo", "month_card"):
-                # These three runners have no dedicated progress grammar.
+            elif self.task in ("daixing", "hunpo", "hunpo_recruit",
+                               "month_card", "month_super"):
+                # These runners have no dedicated progress grammar.
                 # Without a fallback the panel stayed on "启动中…" for the
                 # whole run even though useful status lines were arriving.
                 text = line.strip()
@@ -729,48 +653,22 @@ class BotState(object):
             "live",
         )
 
-    def start_month_card(self, serial=""):
+    def start_month_card(self, serial="", mode="material"):
         if not self.disclaimer_accepted():
             raise RuntimeError("请先阅读并勾选同意免责声明")
         if serial:
             self.save_serial(serial)
+        task = "month_super" if mode == "super" else "month_card"
         self._spawn(
-            build_month_card_command({"serial": serial}),
-            "month_card",
+            build_month_card_command({"serial": serial}, mode),
+            task,
             0,
             "live",
         )
 
-    def start_scheduler(self, settings=None):
-        if not self.disclaimer_accepted():
-            raise RuntimeError("请先阅读并勾选同意免责声明")
-        self.save_scheduler_members(settings)
-        self._spawn(build_scheduler_command(settings), "scheduler", 0, "live")
-
-    def save_scheduler_members(self, settings):
-        members = dict((settings or {}).get("tasks", {}))
-        data = load_json(SETTINGS_PATH) or {}
-        data["scheduler_members"] = members
-        data["scheduler_loop"] = bool((settings or {}).get("loop", False))
-        data["scheduler_interval"] = max(5.0, float((settings or {}).get("interval", 30) or 30))
-        with SETTINGS_PATH.open("w", encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, indent=2)
-        # Persist membership into automation.tasks so a fresh scheduler
-        # process sees the same queue without relying on this panel session.
-        cfg = load_yaml(CONFIG_PATH)
-        tasks = cfg.setdefault("automation", {}).setdefault("tasks", [])
-        for item in tasks:
-            name = str(item.get("name", ""))
-            if name in members:
-                item["enabled"] = bool(members[name])
-        with CONFIG_PATH.open("w", encoding="utf-8") as f:
-            yaml.safe_dump(cfg, f, allow_unicode=True, sort_keys=False, default_flow_style=False)
-        with self.lock:
-            self.defaults["scheduler_members"] = members
-
     def device_self_test(self):
         from bot.device import AdbDevice
-        from bot.navigation import PageRecognizer
+        from bot.page_locator import PageRecognizer
         cfg = load_yaml(CONFIG_PATH)
         serial = str(cfg.get("device", {}).get("serial") or "127.0.0.1:16416")
         device = AdbDevice(cfg.get("device", {}).get("adb", "auto"), serial, connect=True)
@@ -782,23 +680,6 @@ class BotState(object):
             "page": page.page if page else None,
             "score": round(float(page.score), 3) if page else 0,
         }
-
-    def scheduler_status(self):
-        state = {}
-        try:
-            state = json.loads((ROOT / "logs" / "scheduler_state.json").read_text(encoding="utf-8")).get("tasks", {})
-        except Exception:
-            pass
-        cfg = load_yaml(CONFIG_PATH)
-        now = time.time()
-        rows = []
-        for item in (cfg.get("automation", {}) or {}).get("tasks", []) or []:
-            name = str(item.get("name", ""))
-            last = float(state.get(name, {}).get("last_run", 0) or 0)
-            cooldown = int(item.get("cooldown_seconds", 0) or 0)
-            remaining = max(0, int(last + cooldown - now)) if last else 0
-            rows.append({"name": name, "remaining": remaining, "last_run": last})
-        return rows
 
     def create_backup(self):
         BACKUP_DIR.mkdir(parents=True, exist_ok=True)
@@ -847,12 +728,13 @@ class BotState(object):
         self.reload_defaults()
         return {"name": name, "restored": restored}
 
-    def start_hunpo(self, settings):
+    def start_hunpo(self, settings, mode="exchange"):
         if not self.disclaimer_accepted():
             raise RuntimeError("请先阅读并勾选同意免责声明")
+        task = "hunpo_recruit" if mode == "recruit" else "hunpo"
         self._spawn(
-            build_hunpo_command(settings),
-            "hunpo",
+            build_hunpo_command(settings, mode),
+            task,
             0,
             "live",
         )
@@ -951,9 +833,9 @@ class BotState(object):
 
     def save_settings(self, settings):
         existing = load_json(SETTINGS_PATH) or {}
-        # Keep unrelated sections (soul/wending/daixing/scheduler members)
-        # intact.  Replacing the whole file here silently discarded them
-        # every time the treasure page saved or started a task.
+        # Keep unrelated sections (soul/wending/daixing/hunpo) intact.
+        # Replacing the whole file here silently discarded them every time
+        # the treasure page saved or started a task.
         data = dict(existing)
         data.update(settings)
         data["disclaimer_accepted"] = bool(
@@ -1096,8 +978,6 @@ class Handler(BaseHTTPRequestHandler):
                 self._json({"ok": False, "error": str(exc)}, 400)
         elif parsed.path == "/api/backup/list":
             self._json({"backups": self.state.list_backups()})
-        elif parsed.path == "/api/scheduler/status":
-            self._json({"tasks": self.state.scheduler_status()})
         elif parsed.path == "/api/device/test":
             try:
                 self._json({"ok": True, "device": self.state.device_self_test()})
@@ -1177,18 +1057,6 @@ class Handler(BaseHTTPRequestHandler):
             elif parsed.path == "/api/backup/restore":
                 payload = self._read_json()
                 self._json({"ok": True, "backup": self.state.restore_backup(payload.get("name"))})
-            elif parsed.path == "/api/scheduler/members":
-                payload = self._read_json()
-                settings = parse_scheduler_settings(payload)
-                self.state.save_scheduler_members(settings)
-                self._json({"ok": True})
-            elif parsed.path == "/api/scheduler/start":
-                if not self.state.disclaimer_accepted():
-                    raise RuntimeError("请先阅读并勾选同意免责声明")
-                payload = self._read_json()
-                settings = parse_scheduler_settings(payload)
-                self.state.start_scheduler(settings)
-                self._json({"ok": True})
             elif parsed.path == "/api/soul/save":
                 payload = self._read_json()
                 self.state.save_soul_settings(parse_soul_settings(payload))
@@ -1213,18 +1081,24 @@ class Handler(BaseHTTPRequestHandler):
                 if not self.state.disclaimer_accepted():
                     raise RuntimeError("请先阅读并勾选同意免责声明")
                 payload = self._read_json()
-                settings = parse_hunpo_settings(payload)
+                mode = str(payload.get("mode", "") or "").strip()
+                if mode not in ("recruit", "exchange"):
+                    raise ValueError("请指定魂魄操作：recruit（招募）或 exchange（兑换）")
+                settings = parse_hunpo_settings(payload, mode=mode)
                 self.state.save_hunpo_settings(settings)
-                self.state.start_hunpo(settings)
+                self.state.start_hunpo(settings, mode)
                 self._json({"ok": True})
             elif parsed.path == "/api/month/start":
                 if not self.state.disclaimer_accepted():
                     raise RuntimeError("请先阅读并勾选同意免责声明")
                 payload = self._read_json()
+                mode = str(payload.get("mode", "") or "").strip()
+                if mode not in ("material", "super"):
+                    raise ValueError("请指定月卡类型：material（材料月卡）或 super（超值月卡）")
                 serial = normalize_serial(payload.get("serial", ""))
                 if not serial:
                     serial = normalize_serial((load_json(SETTINGS_PATH) or {}).get("serial", ""))
-                self.state.start_month_card(serial)
+                self.state.start_month_card(serial, mode)
                 self._json({"ok": True})
             elif parsed.path == "/api/daixing/start":
                 if not self.state.disclaimer_accepted():
@@ -1330,6 +1204,15 @@ def main():
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
+    # Existing 1.6.3 installations still contain navigation/scheduler files
+    # because the old updater only copied new files. Clean them once the new
+    # control panel starts, including when the in-app updater was the old one.
+    try:
+        removed = updater.remove_obsolete_files(ROOT)
+        if removed:
+            print("已清理旧版导航/调度文件: %s" % "、".join(removed))
+    except Exception:
+        pass
     if args.self_test:
         self_test()
         return 0

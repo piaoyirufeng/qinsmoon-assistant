@@ -48,9 +48,9 @@ class PopupDetector(object):
                 return PopupState(kind, "", hit, hit.score)
         return None
 
-    def confirm(self, nav, state):
+    def confirm(self, locator, state):
         """Click the state's configured confirm anchor, if present."""
         if state and state.anchor:
-            nav.device.tap(state.anchor.x, state.anchor.y, 100)
+            locator.device.tap(state.anchor.x, state.anchor.y, 100)
             return True
         return False
